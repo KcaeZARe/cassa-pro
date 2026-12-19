@@ -266,7 +266,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
   if (mode === "choose_role") {
     return (
       <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",flexDirection:"column",
-        alignItems:"center",justifyContent:"center",fontFamily:"'DM Mono','Courier New',monospace",padding:24}}>
+        alignItems:"center",justifyContent:"center",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",padding:24}}>
         <div style={{background:"var(--cp-bg2)",borderRadius:20,padding:"36px 28px",maxWidth:380,width:"100%",
           border:"1px solid #1e293b",boxShadow:"0 0 60px #4ade8011"}}>
           <div style={{textAlign:"center",marginBottom:28}}>
@@ -309,7 +309,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
   if (mode === "recovery") {
     return (
       <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",flexDirection:"column",
-        alignItems:"center",justifyContent:"center",fontFamily:"'DM Mono','Courier New',monospace",padding:24}}>
+        alignItems:"center",justifyContent:"center",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",padding:24}}>
         <div style={{background:"var(--cp-bg2)",borderRadius:20,padding:"36px 28px",maxWidth:380,width:"100%",
           border:"1px solid #7c2d12",boxShadow:"0 0 60px #f9731611"}}>
           <div style={{textAlign:"center",marginBottom:20}}>
@@ -344,7 +344,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
   if (step === "show_recovery") {
     return (
       <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",flexDirection:"column",
-        alignItems:"center",justifyContent:"center",fontFamily:"'DM Mono','Courier New',monospace",padding:24}}>
+        alignItems:"center",justifyContent:"center",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",padding:24}}>
         <div style={{background:"var(--cp-bg2)",borderRadius:20,padding:"36px 28px",maxWidth:380,width:"100%",
           border:"2px solid #f97316",boxShadow:"0 0 60px #f9731622"}}>
           <div style={{textAlign:"center",marginBottom:20}}>
@@ -393,7 +393,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
 
   return (
     <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",flexDirection:"column",
-      alignItems:"center",justifyContent:"center",fontFamily:"'DM Mono','Courier New',monospace",padding:24}}>
+      alignItems:"center",justifyContent:"center",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",padding:24}}>
       <div style={{background:"var(--cp-bg2)",borderRadius:20,padding:"36px 32px 28px",maxWidth:380,width:"100%",
         border:`1px solid ${borderColor}`,boxShadow:`0 0 60px ${accentColor}11`}}>
 
@@ -909,7 +909,7 @@ const getXLSX = async () => {
 };
 
 // UI atoms
-const Lbl = ({c}) => <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.6,marginBottom:5}}>{c}</div>;
+const Lbl = ({c}) => <div title={typeof c==="string"?c:undefined} style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:800,textTransform:"uppercase",letterSpacing:.3,marginBottom:3,lineHeight:1.2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c}</div>;
 const normTime = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
 const normDec  = (v) => String(v??0).replace(/,/g,".");
 const Inp = ({val,set,type="number",ph,isTime=false}) => {
@@ -936,46 +936,46 @@ const Inp = ({val,set,type="number",ph,isTime=false}) => {
             : undefined}
         placeholder={ph}
         style={{width:"100%",background:"var(--cp-inp)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",borderRadius:8,
-          padding: isNum ? "11px 44px 11px 12px" : "11px 12px",fontSize:16,boxSizing:"border-box",fontFamily:"inherit"}}/>
+          padding: isNum ? "8px 36px 8px 10px" : "8px 10px",fontSize:16,fontWeight:700,boxSizing:"border-box",fontFamily:"inherit"}}/>
       {isNum && (
         <button type="button" tabIndex={-1} onMouseDown={e=>e.preventDefault()} onClick={aggiungi}
           title="Aggiungi un altro importo" aria-label="Aggiungi un altro importo"
-          style={{position:"absolute",right:4,top:4,bottom:4,width:36,border:"none",borderRadius:6,
+          style={{position:"absolute",right:3,top:3,bottom:3,width:30,border:"none",borderRadius:6,
             background:"var(--cp-bg4)",color:"#60a5fa",fontSize:20,fontWeight:800,lineHeight:1,cursor:"pointer",fontFamily:"inherit"}}>+</button>
       )}
      </div>
       {isNum && isSomma(str) && (
-        <div style={{fontSize:12,color:"#4ade80",fontWeight:700,marginTop:3}}>= {eur(n(str))}</div>
+        <div style={{fontSize:12.5,color:"#4ade80",fontWeight:800,marginTop:2}}>= {eur(n(str))}</div>
       )}
     </div>
   );
 };
 const Calc = ({label,val,color}) => (
-  <div style={{flex:"1 1 110px"}}>
+  <div style={{flex:"1 1 90px"}}>
     <Lbl c={label}/>
-    <div style={{background:"var(--cp-inp)",border:`1px solid ${color||"var(--cp-border2)"}`,borderRadius:7,padding:"9px 10px",fontSize:14,fontWeight:700,color:color||"#60a5fa"}}>{eur(val)}</div>
+    <div style={{background:"var(--cp-inp)",border:`1px solid ${color||"var(--cp-border2)"}`,borderRadius:8,padding:"8px 10px",fontSize:16,fontWeight:800,color:color||"#60a5fa",fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{eur(val)}</div>
   </div>
 );
-const Fld = ({label,val,set,flex="1 1 110px",type="number",isTime=false}) => (
+const Fld = ({label,val,set,flex="1 1 90px",type="number",isTime=false}) => (
   <div style={{flex}}><Lbl c={label}/><Inp val={val} set={set} type={type} isTime={isTime}/></div>
 );
-const Row = ({children,mb=10}) => <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:mb}}>{children}</div>;
+const Row = ({children,mb=8}) => <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:mb}}>{children}</div>;
 const Block = ({title,accent,children}) => (
   <div style={{background:"var(--cp-bg3)",borderRadius:12,borderLeft:`4px solid ${accent}`,
     border:`1px solid var(--cp-border)`,borderLeftWidth:4,borderLeftColor:accent,
-    padding:"14px 14px 8px",marginBottom:14}}>
-    <div style={{fontSize:12.5,fontWeight:800,color:accent,letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>{title}</div>
+    padding:"10px 10px 4px",marginBottom:8}}>
+    <div style={{fontSize:13,fontWeight:900,color:accent,letterSpacing:.8,textTransform:"uppercase",marginBottom:8}}>{title}</div>
     {children}
   </div>
 );
 const Stat = ({label,val,accent,big}) => (
-  <div style={{background:"var(--cp-bg3)",borderRadius:10,borderTop:`3px solid ${accent}`,padding:"12px 14px",flex:"1 1 140px"}}>
-    <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:6}}>{label}</div>
-    <div style={{fontSize:big?20:15,fontWeight:800,color:accent,fontVariantNumeric:"tabular-nums"}}>{val}</div>
+  <div style={{background:"var(--cp-bg3)",borderRadius:10,borderTop:`3px solid ${accent}`,padding:"8px 10px",flex:"1 1 130px"}}>
+    <div style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:800,textTransform:"uppercase",letterSpacing:.3,marginBottom:3}}>{label}</div>
+    <div style={{fontSize:big?21:16,fontWeight:900,color:accent,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{val}</div>
   </div>
 );
 const RRow = ({label,val,color,bold}) => (
-  <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,padding:"7px 0",borderBottom:"1px solid var(--cp-bg4)",fontSize:bold?14:12,fontWeight:bold?800:400}}>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,padding:"5px 0",borderBottom:"1px solid var(--cp-bg4)",fontSize:bold?15:13.5,fontWeight:bold?900:600}}>
     <span style={{color:bold?"var(--cp-text)":"var(--cp-text2)"}}>{label}</span>
     <span style={{color:color||"var(--cp-text)",fontWeight:700,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{val}</span>
   </div>
@@ -1054,7 +1054,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
   const dip = (personale.dipendenti||[])[dipIdx];
   if (!dip) return (
     <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",alignItems:"center",
-      justifyContent:"center",color:"#f87171",fontFamily:"'DM Mono','Courier New',monospace",fontSize:13}}>
+      justifyContent:"center",color:"#f87171",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontSize:13}}>
       Dipendente non trovato. <button onClick={onLock} style={{marginLeft:12,background:"none",color:"#60a5fa",border:"none",cursor:"pointer",fontFamily:"inherit"}}>Esci</button>
     </div>
   );
@@ -1066,7 +1066,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
 
   return (
     <div style={{minHeight:"100vh",background:"var(--cp-bg)",color:"var(--cp-text)",
-      fontFamily:"'DM Mono','Courier New',monospace",maxWidth:700,margin:"0 auto",paddingBottom:60}}>
+      fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",maxWidth:700,margin:"0 auto",paddingBottom:60}}>
 
       {/* HEADER */}
       <div style={{background:"var(--cp-header)",padding:"18px 16px 12px",
@@ -1100,7 +1100,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
         </div>
       </div>
 
-      <div style={{padding:16}}>
+      <div style={{padding:"10px 8px"}}>
 
         {/* Banner giorno bloccato */}
         {locked&&(
@@ -1777,10 +1777,10 @@ export default function App() {
   }
 
   return (
-    <div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:"'DM Mono','Courier New',monospace",maxWidth:700,margin:"0 auto",paddingBottom:60}}>
+    <div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontWeight:500,maxWidth:700,margin:"0 auto",paddingBottom:60}}>
 
       {/* HEADER */}
-      <div style={{background:"var(--cp-header)",padding:"18px 16px 10px",position:"sticky",top:0,zIndex:20,borderBottom:"1px solid #1e293b"}}>
+      <div style={{background:"var(--cp-header)",padding:"10px 8px 8px",position:"sticky",top:0,zIndex:20,borderBottom:"1px solid #1e293b"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div>
             <div style={{fontSize:16,fontWeight:900,letterSpacing:2,color:"#f8fafc",
@@ -1862,7 +1862,7 @@ export default function App() {
 
       {/* ── VISTA MESE ── */}
       {view==="month"&&(
-        <div style={{padding:16}}>
+        <div style={{padding:"10px 8px"}}>
           <div style={{fontSize:16,fontWeight:800,marginBottom:16}}>{MONTHS[month]} {year}</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:16}}>
             <Stat label="Mov. mese" val={eur(movMensile)} accent="#4ade80" big/>
@@ -1958,7 +1958,7 @@ export default function App() {
         const maxGuad = Math.max(...annualData.map(m=>Math.abs(m.guad)),1);
         const maxSp   = Math.max(...annualData.map(m=>m.spTot),1);
         return (
-          <div style={{padding:16}}>
+          <div style={{padding:"10px 8px"}}>
             <div style={{fontSize:16,fontWeight:800,marginBottom:4}}>📅 Anno {year}</div>
             <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:16}}>Riepilogo tutti i mesi</div>
 
@@ -2275,13 +2275,13 @@ export default function App() {
           <div style={{display:"flex",overflowX:"auto",borderBottom:"1px solid #1e293b",background:"var(--cp-bg)"}}>
             {TABS.filter(t=>!OPTIONAL_TABS.includes(t.id)||tabOn(t.id)).map(t=>(
               <button key={t.id} onClick={()=>setTab(t.id)}
-                style={{flex:"0 0 auto",padding:"12px 12px",background:"transparent",color:tab===t.id?"var(--cp-text)":"var(--cp-text4)",border:"none",borderBottom:tab===t.id?"2px solid #4ade80":"2px solid transparent",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+                style={{flex:"0 0 auto",padding:"10px 10px",background:"transparent",color:tab===t.id?"var(--cp-text)":"var(--cp-text3)",border:"none",borderBottom:tab===t.id?"3px solid #4ade80":"3px solid transparent",fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
                 {t.label}
               </button>
             ))}
           </div>
 
-          <div style={{padding:16}}>
+          <div style={{padding:"10px 8px"}}>
 
             {/* ── INCASSI ── */}
             {tab==="incassi"&&<>
@@ -2324,12 +2324,12 @@ export default function App() {
             {tab==="giochi"&&<>
               {fieldOn("gratta")&&(
                 <Block title="Gratta e Vinci" accent="#facc15">
-                  <Row><Fld label="Venduto (€)" val={today.gratta_venduto} set={v=>upd("gratta_venduto",v)}/><Fld label="Pagati ai clienti (€)" val={today.gratta_pagati} set={v=>upd("gratta_pagati",v)}/><Calc label="Rimasti (V−P)" val={calc.gratta_rim} color="#facc15"/></Row>
+                  <Row><Fld label="Venduto (€)" val={today.gratta_venduto} set={v=>upd("gratta_venduto",v)}/><Fld label="Pagati (€)" val={today.gratta_pagati} set={v=>upd("gratta_pagati",v)}/><Calc label="Rimasti (V−P)" val={calc.gratta_rim} color="#facc15"/></Row>
                 </Block>
               )}
               {fieldOn("lotto")&&(
                 <Block title="Lotto" accent="#f97316">
-                  <Row><Fld label="Venduto (€)" val={today.lotto_venduto} set={v=>upd("lotto_venduto",v)}/><Fld label="Pagati ai clienti (€)" val={today.lotto_pagati} set={v=>upd("lotto_pagati",v)}/><Calc label="Rimasti (V−P)" val={calc.lotto_rim} color="#f97316"/></Row>
+                  <Row><Fld label="Venduto (€)" val={today.lotto_venduto} set={v=>upd("lotto_venduto",v)}/><Fld label="Pagati (€)" val={today.lotto_pagati} set={v=>upd("lotto_pagati",v)}/><Calc label="Rimasti (V−P)" val={calc.lotto_rim} color="#f97316"/></Row>
                 </Block>
               )}
               <Block title="Altri Giochi e Servizi" accent="#34d399">
@@ -2337,7 +2337,7 @@ export default function App() {
                 <Row>
                   {fieldOn("toto")&&<Fld label="Scommesse (€)" val={today.toto} set={v=>upd("toto",v)}/>}
                   {fieldOn("virtual")&&<Fld label="Virtual (€)" val={today.virtual} set={v=>upd("virtual",v)}/>}
-                  {fieldOn("lotteria")&&<Fld label="Lotteria Natale (€)" val={today.lotteria} set={v=>upd("lotteria",v)}/>}
+                  {fieldOn("lotteria")&&<Fld label="Lotteria Natale" val={today.lotteria} set={v=>upd("lotteria",v)}/>}
                 </Row>
                 <Row>
                   {fieldOn("lis")&&<Fld label="LIS (€)" val={today.lis} set={v=>upd("lis",v)}/>}
