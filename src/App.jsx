@@ -272,8 +272,8 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           <div style={{textAlign:"center",marginBottom:28}}>
             <div style={{fontSize:22,fontWeight:900,letterSpacing:3,color:"#f8fafc",
               fontFamily:"Georgia,'Times New Roman',serif",marginBottom:2}}>La Lanterna</div>
-            <div style={{fontSize:9,color:"#334155",letterSpacing:4}}>CASSA PRO</div>
-            <div style={{fontSize:11,color:"var(--cp-text4)",letterSpacing:1,marginTop:8}}>CHI SEI?</div>
+            <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4}}>CASSA PRO</div>
+            <div style={{fontSize:12.5,color:"var(--cp-text4)",letterSpacing:1,marginTop:8}}>CHI SEI?</div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
             <button onClick={()=>onSuccess("admin")} style={{
@@ -282,7 +282,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
               cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
               <div style={{fontSize:20,marginBottom:4}}>👔</div>
               <div>Titolare / Admin</div>
-              <div style={{fontSize:11,color:"#4ade8088",fontWeight:400,marginTop:2}}>Accesso completo all'app</div>
+              <div style={{fontSize:12.5,color:"#4ade8088",fontWeight:400,marginTop:2}}>Accesso completo all'app</div>
             </button>
             <button onClick={()=>onSuccess("dipendente")} style={{
               background:"var(--cp-bg2)",color:"#60a5fa",border:"2px solid #1e3a5f",
@@ -290,11 +290,11 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
               cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
               <div style={{fontSize:20,marginBottom:4}}>👤</div>
               <div>Dipendente</div>
-              <div style={{fontSize:11,color:"#60a5fa88",fontWeight:400,marginTop:2}}>Solo inserimento presenze</div>
+              <div style={{fontSize:12.5,color:"#60a5fa88",fontWeight:400,marginTop:2}}>Solo inserimento presenze</div>
             </button>
             {noDipPin&&(
               <div style={{background:"#1a0a00",border:"1px solid #713f12",borderRadius:10,
-                padding:"10px 14px",fontSize:12,color:"#f97316",fontWeight:700,textAlign:"center"}}>
+                padding:"10px 14px",fontSize:13,color:"#f97316",fontWeight:700,textAlign:"center"}}>
                 ⚠️ Nessun PIN dipendente impostato.<br/>
                 <span style={{fontWeight:400,color:"var(--cp-text2)"}}>Chiedi al titolare di configurarlo.</span>
               </div>
@@ -315,14 +315,14 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           <div style={{textAlign:"center",marginBottom:20}}>
             <div style={{fontSize:18,fontWeight:800,letterSpacing:2,color:"#f8fafc",marginBottom:4}}>◈ CASSA PRO</div>
             <div style={{fontSize:14,fontWeight:700,color:"#f97316",marginBottom:8}}>🔑 RECUPERO ACCESSO</div>
-            <div style={{fontSize:11,color:"var(--cp-text3)"}}>Inserisci il codice di emergenza che hai salvato al momento del setup</div>
+            <div style={{fontSize:12.5,color:"var(--cp-text3)"}}>Inserisci il codice di emergenza che hai salvato al momento del setup</div>
           </div>
           <input type="text" value={recoveryInput} onChange={e=>setRecoveryInput(e.target.value.toUpperCase())}
             placeholder="es. ABCD23-EFGH45-IJKL67-MNPQ89"
             style={{width:"100%",background:"var(--cp-bg4)",color:"#f97316",border:"1px solid #7c2d12",
               borderRadius:8,padding:"12px 14px",fontSize:13,fontFamily:"inherit",
               boxSizing:"border-box",letterSpacing:1,marginBottom:8}}/>
-          {error&&<div style={{color:"#f87171",fontSize:12,textAlign:"center",marginBottom:8}}>{error}</div>}
+          {error&&<div style={{color:"#f87171",fontSize:13,textAlign:"center",marginBottom:8}}>{error}</div>}
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
             <button onClick={handleSubmit} disabled={recoveryInput.length<10}
               style={{width:"100%",background:"#7c2d12",color:"#fed7aa",border:"1px solid #c2410c",
@@ -331,7 +331,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
               Reimposta accesso
             </button>
             {onCancel&&<button onClick={onCancel} style={{width:"100%",background:"transparent",color:"var(--cp-text4)",
-              border:"1px solid #1e293b",borderRadius:10,padding:11,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              border:"1px solid #1e293b",borderRadius:10,padding:11,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               Annulla
             </button>}
           </div>
@@ -350,7 +350,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           <div style={{textAlign:"center",marginBottom:20}}>
             <div style={{fontSize:18,fontWeight:800,letterSpacing:2,color:"#f8fafc",marginBottom:4}}>◈ CASSA PRO</div>
             <div style={{fontSize:14,fontWeight:700,color:"#f97316",marginBottom:8}}>🔑 CODICE DI EMERGENZA</div>
-            <div style={{fontSize:11,color:"var(--cp-text2)",lineHeight:1.6}}>
+            <div style={{fontSize:12.5,color:"var(--cp-text2)",lineHeight:1.6}}>
               <b style={{color:"#fbbf24"}}>SALVALO ORA</b> — screenshot, notes, carta.<br/>
               Senza questo codice, se dimentichi il PIN admin non puoi più accedere.
             </div>
@@ -403,7 +403,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
             alignItems:"center",justifyContent:"center",padding:24}}>
             <div style={{background:"#1a0505",border:"2px solid #f87171",borderRadius:16,padding:24,maxWidth:320,width:"100%"}}>
               <div style={{fontSize:15,fontWeight:800,color:"#f87171",marginBottom:8}}>⚠️ Reset Emergenza</div>
-              <div style={{fontSize:12,color:"var(--cp-text2)",marginBottom:20,lineHeight:1.6}}>
+              <div style={{fontSize:13,color:"var(--cp-text2)",marginBottom:20,lineHeight:1.6}}>
                 Tutti i PIN verranno rimossi.<br/>
                 <b style={{color:"#fbbf24"}}>I dati NON verranno cancellati.</b>
               </div>
@@ -442,10 +442,10 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
               fontFamily:"Georgia,'Times New Roman',serif",textShadow:"0 0 20px #ffffff22"}}>
               La Lanterna
             </div>
-            <div style={{fontSize:9,color:"#334155",letterSpacing:4,marginTop:2}}>CASSA PRO</div>
+            <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4,marginTop:2}}>CASSA PRO</div>
           </div>
           <div style={{fontSize:13,fontWeight:700,color:accentColor,letterSpacing:1.5,marginBottom:6}}>{titleMap[mode]}</div>
-          <div style={{fontSize:11,color:"var(--cp-text3)"}}>{subMap[mode]}</div>
+          <div style={{fontSize:12.5,color:"var(--cp-text3)"}}>{subMap[mode]}</div>
         </div>
 
         {lockout>0&&<div style={{textAlign:"center",color:"#f87171",fontSize:13,fontWeight:700,marginBottom:12}}>
@@ -457,7 +457,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           : <>{renderDots(confirm)}{renderInputs(confirm,setConfirm,confirmRefs,true)}</>
         }
 
-        {error&&<div style={{color:"#f87171",fontSize:12,textAlign:"center",marginTop:8,marginBottom:4}}>{error}</div>}
+        {error&&<div style={{color:"#f87171",fontSize:13,textAlign:"center",marginTop:8,marginBottom:4}}>{error}</div>}
 
         <div style={{display:"flex",flexDirection:"column",gap:10,marginTop:20}}>
           <button onClick={handleSubmit}
@@ -472,7 +472,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           {mode==="unlock"&&role!=="dipendente"&&getRecoveryHash()&&(
             <button onClick={()=>onCancel("recovery")} style={{width:"100%",background:"transparent",
               color:"#f97316",border:"1px solid #7c2d12",borderRadius:10,padding:11,
-              fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               🔑 Ho dimenticato il PIN
             </button>
           )}
@@ -480,13 +480,13 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           {mode==="unlock"&&role==="dipendente"&&(
             <button onClick={()=>onCancel&&onCancel()} style={{width:"100%",background:"transparent",
               color:"var(--cp-text4)",border:"1px solid #1e293b",borderRadius:10,padding:11,
-              fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               ← Torna alla scelta ruolo
             </button>
           )}
           {onCancel&&typeof onCancel==="function"&&mode!=="unlock"&&(
             <button onClick={()=>onCancel()} style={{width:"100%",background:"transparent",color:"var(--cp-text4)",
-              border:"1px solid #1e293b",borderRadius:10,padding:11,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              border:"1px solid #1e293b",borderRadius:10,padding:11,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               Annulla
             </button>
           )}
@@ -555,11 +555,24 @@ const normDecimals = (obj) => {
 const load = () => { try { const r = localStorage.getItem(STORAGE_KEY); return r ? normDecimals(JSON.parse(r)) : {}; } catch { return {}; } };
 const persist = (d) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch {} };
 
-const n = (v) => { const x = parseFloat(String(v??0).replace(/,/g,".")); return isNaN(x) ? 0 : x; };
+// Legge un importo. Accetta anche somme scritte nella casella, es. "300+450" o "300+450-20"
+// (così puoi segnare a mezzogiorno e aggiungere la sera senza fare il conto a mano)
+const SOMMA_RE = /^[-+]?\d*\.?\d+(?:[-+]\d*\.?\d+)*[-+]?$/;
+const parseNum = (v) => {
+  if (typeof v === "number") return v;
+  const s = String(v ?? "").replace(/,/g, ".").replace(/\s/g, "");
+  if (s === "") return NaN;
+  if (SOMMA_RE.test(s) && /\d[-+]\d|\d[-+]\.\d/.test(s)) {
+    return (s.replace(/[-+]$/, "").match(/[-+]?\d*\.?\d+/g) || []).reduce((t, x) => t + parseFloat(x), 0);
+  }
+  return parseFloat(s);
+};
+const isSomma = (v) => typeof v === "string" && SOMMA_RE.test(v.replace(/,/g,".").replace(/\s/g,"")) && /\d\s*[-+]\s*[\d.,]/.test(v);
+const n = (v) => { const x = parseNum(v ?? 0); return isNaN(x) ? 0 : x; };
 const eur = (v, plus) => {
-  const x = parseFloat(v);
+  const x = parseNum(v);
   if (isNaN(x)) return "—";
-  const abs = Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const abs = Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
   if (x < 0) return "−€ " + abs;
   return (plus && x > 0 ? "+" : "") + "€ " + abs;
 };
@@ -593,7 +606,7 @@ const emptyDay = () => ({
   gratta_venduto:"", gratta_pagati:"",
   lotto_venduto:"", lotto_pagati:"",
   toto:"", virtual:"",
-  lis:"", sisal:"", valori:"", servizi:"",
+  lis:"", sisal:"", valori:"", servizi:"", lotteria:"",
   dist_prelievo:"", dist_nota:"",
   slot_raccolto:"", slot_refill:"", slot_monete:"", slot_note:"",
   pf_ieri:"", pf_domani:"",
@@ -621,10 +634,10 @@ const emptyAggiMese = () => {
 };
 
 // ── EXCEL EXPORT (SheetJS) ─────────────────────────────────
-const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
+const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
   AGGI_BAR_VOCI, AGGI_TAB_VOCI, aggiLabel, mk, vk, pk, pgk }) => {
-  const XLSX = window.XLSX;
-  if (!XLSX) { console.error("SheetJS non caricato"); return; }
+  const XLSX = await getXLSX();
+  if (!XLSX) return;
   const wb = XLSX.utils.book_new();
 
   // ── Foglio 1: GIORNALIERO ──
@@ -635,10 +648,10 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
     "Art.Tabacchi",
     "Gratta Venduto","Gratta Pagati","Gratta Rimasti",
     "Lotto Venduto","Lotto Pagati","Lotto Rimasti",
-    "Scommesse","Virtual","LIS","SISAL","Valori",
+    "Scommesse","Virtual","Lotteria Natale","LIS","SISAL","Valori","Servizi",
     "Dist. Prelievo",
     "Slot Raccolto","Slot Monete","Slot Refill","Slot Netto",
-    "PF Oggi","PF Domani",
+    "PF Ieri","PF Domani",
     "Monete Oggi","Monete Domani",
     "Debiti Oggi","Debiti Domani",
     "Arrotondamento",
@@ -657,11 +670,11 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
       n(data.art_tabacchi),
       n(data.gratta_venduto), n(data.gratta_pagati), c.gratta_rim,
       n(data.lotto_venduto), n(data.lotto_pagati), c.lotto_rim,
-      n(data.toto), n(data.virtual), n(data.lis), n(data.sisal), n(data.valori),
+      n(data.toto), n(data.virtual), n(data.lotteria), n(data.lis), n(data.sisal), n(data.valori), n(data.servizi),
       n(data.dist_prelievo),
       n(data.slot_raccolto), n(data.slot_monete), n(data.slot_refill),
       n(data.slot_raccolto) + n(data.slot_monete) - n(data.slot_refill),
-      n(data.pf_oggi), n(data.pf_domani),
+      n(data.pf_ieri), n(data.pf_domani),
       n(data.monete_oggi), n(data.monete_domani),
       n(data.debiti_oggi), n(data.debiti_domani),
       n(data.arrotondamento),
@@ -672,7 +685,7 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
   // riga totali
   const totRow = ["TOTALE", ""];
   for (let col = 2; col < headers.length; col++) {
-    totRow.push(dayRows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0));
+    totRow.push(dayRows.reduce((s, r, i) => s + (isRealDay(all[dk(year, month, i+1)]) && typeof r[col] === "number" ? r[col] : 0), 0));
   }
   const ws1 = XLSX.utils.aoa_to_sheet([headers, ...dayRows, [], totRow]);
   // larghezze colonne
@@ -749,23 +762,20 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
   XLSX.utils.book_append_sheet(wb, ws5, "Personale");
 
   // ── Foglio 6: RIEPILOGO MESE ──
-  const hasRealData = (d) => d && (n(d.bar)||n(d.risto)||n(d.tab_venduto)||n(d.art_tabacchi)||n(d.gratta_venduto)||n(d.lotto_venduto)||n(d.slot_raccolto)||n(d.dist_prelievo));
-  const movMensile = dayRows.reduce((s, r, i) => {
-    const d = all[dk(year, month, i+1)];
-    return s + (hasRealData(d) ? r[34] : 0); // col movimento
-  }, 0);
-  const mGuadagno = dayRows.reduce((s, r, i) => {
-    const d = all[dk(year, month, i+1)];
-    return s + (hasRealData(d) ? r[35] : 0); // col guadagno
-  }, 0);
+  let movMensile = 0, mGuadagno = 0, totSpeseEl = 0;
+  for (let d = 1; d <= days; d++) {
+    const dd = all[dk(year, month, d)];
+    if (!isRealDay(dd)) continue;
+    const c = calcDay(dd);
+    movMensile += c.movimento; mGuadagno += c.guadagno; totSpeseEl += c.spese_ele;
+  }
   const totVersati = versamenti.reduce((s,v)=>s+n(v.importo),0);
   const totStipendi = persRows.reduce((s,r)=>s+r[7],0);
-  const totSpeseEl = dayRows.reduce((s,r)=>s+r[33],0);
   const riepilogoData = [
     ["RIEPILOGO", `${MONTHS[month].toUpperCase()} ${year}`],
     [],
     ["Movimento mese (contante)", movMensile],
-    ["Guadagno mese (bar+tab−spese)", mGuadagno],
+    ["Guadagno mese (bar+risto+art.tab−spese)", mGuadagno],
     [],
     ["Aggi Bar", totAggiBar],
     ["Aggi Tabacchi", totAggiTab],
@@ -774,11 +784,11 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
     ["Guadagno + Aggi", mGuadagno + totAggiBar + totAggiTab],
     [],
     ["Versato in banca/cassa", totVersati],
-    ["Spese elettronico", totSpeseEl],
+    ["di cui spese elettroniche", totSpeseEl],
     [],
     ["Stipendi dipendenti", totStipendi],
     [],
-    ["CASSA NETTA STIMATA", mGuadagno + totAggiBar + totAggiTab - totStipendi - totSpeseEl],
+    ["UTILE STIMATO (guad.+aggi−stipendi)", mGuadagno + totAggiBar + totAggiTab - totStipendi],
   ];
   const ws6 = XLSX.utils.aoa_to_sheet(riepilogoData);
   ws6["!cols"] = [{ wch: 30 }, { wch: 16 }];
@@ -789,9 +799,9 @@ const exportExcel = ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDay, n,
 };
 
 // Export Excel anno intero — un foglio per mese + foglio riepilogo annuale
-const exportExcelAnno = (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_VOCI, AGGI_TAB_VOCI, aggiLabel, calcDay, n, eur) => {
-  const XLSX = window.XLSX;
-  if (!XLSX) { console.error("SheetJS non caricato"); return; }
+const exportExcelAnno = async (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_VOCI, AGGI_TAB_VOCI, aggiLabel, calcDay, n, eur) => {
+  const XLSX = await getXLSX();
+  if (!XLSX) return;
   const wb = XLSX.utils.book_new();
 
   // Foglio riepilogo annuale
@@ -803,7 +813,7 @@ const exportExcelAnno = (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_VOCI, 
     let mov=0,guad=0,versato=0,aggiTot=0,spTot=0,spMerceCont=0,spFissoCont=0,spMerceEle=0,spFissoEle=0;
     for (let d=1; d<=mDays; d++) {
       const dd = all[dk(year,mi,d)];
-      if (!dd) continue;
+      if (!isRealDay(dd)) continue; // come nell'app: niente giorni con solo PF precompilato
       const c = calcDay(dd);
       mov+=c.movimento; guad+=c.guadagno; spTot+=c.spese_tot;
       (dd.spese||[]).forEach(s=>{
@@ -824,9 +834,8 @@ const exportExcelAnno = (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_VOCI, 
       const rows=[["G","Bar","Risto","Tab.Rim","Gratta","Lotto","Slot","Mov.","Guad.","SpCont","SpEle"]];
       for(let d=1;d<=mDays;d++){
         const dd=all[dk(year,mi,d)];
-        if(!dd) continue;
+        if(!isRealDay(dd)) continue;
         const c=calcDay(dd);
-        if(!n(dd.bar)&&!n(dd.risto)&&!c.movimento) continue;
         rows.push([d,n(dd.bar),n(dd.risto),c.tab_rim,c.gratta_rim,c.lotto_rim,n(dd.slot_raccolto),c.movimento,c.guadagno,c.spese_cont,c.spese_ele]);
       }
       const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -863,34 +872,84 @@ function calcDay(t) {
   const movimento =
     n(t.bar) + n(t.risto) - pos_bar
     + tab_rim + gratta_rim + lotto_rim
-    + n(t.art_tabacchi) + n(t.toto) + n(t.virtual) + n(t.lis) + n(t.sisal) + n(t.valori) + n(t.servizi)
+    + n(t.art_tabacchi) + n(t.toto) + n(t.virtual) + n(t.lotteria) + n(t.lis) + n(t.sisal) + n(t.valori) + n(t.servizi)
     + n(t.dist_prelievo)
     + n(t.slot_raccolto) + n(t.slot_monete) - n(t.slot_refill)
     + pf_diff + monete_diff + debiti_diff
     - spese_cont
     + n(t.arrotondamento);
   // Guadagno: solo ricavi propri dell'attività (bar, risto, articoli tabacchi)
-  // Giochi, servizi e distributore sono solo transito — entrano nel movimento ma non nel guadagno
+  // Giochi (incl. Lotteria Natale), servizi e distributore sono solo transito — entrano nel movimento ma non nel guadagno
   const guadagno = n(t.bar) + n(t.risto) + n(t.art_tabacchi) - spese_cont - spese_ele;
   return { tab_rim, gratta_rim, lotto_rim, spese_cont, spese_ele, spese_tot, pf_diff, monete_diff, debiti_diff, movimento, guadagno, pos_bar };
 }
 
+// Un giorno conta nei totali solo se ha almeno un incasso inserito.
+// I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
+const isRealDay = (d) => !!d && [
+  "bar","risto","tab_venduto","art_tabacchi","gratta_venduto","lotto_venduto",
+  "toto","virtual","lotteria","lis","sisal","valori","servizi",
+  "slot_raccolto","slot_monete","dist_prelievo",
+].some(k => n(d[k]) !== 0);
+
+// Carica SheetJS (libreria Excel) solo quando serve — prima non veniva mai caricata
+const loadXLSX = () => {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error("XLSX"));
+    s.onerror = () => reject(new Error("XLSX"));
+    document.head.appendChild(s);
+  });
+};
+const getXLSX = async () => {
+  try { return await loadXLSX(); }
+  catch { alert("Impossibile caricare il modulo Excel. Controlla la connessione e riprova."); return null; }
+};
+
 // UI atoms
-const Lbl = ({c}) => <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:4}}>{c}</div>;
+const Lbl = ({c}) => <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.6,marginBottom:5}}>{c}</div>;
 const normTime = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
 const normDec  = (v) => String(v??0).replace(/,/g,".");
-const Inp = ({val,set,type="number",ph,isTime=false}) => (
-  <input type="text"
-    inputMode={type==="number"?"decimal":isTime?"numeric":"text"}
-    value={val??""} onChange={e=>set(e.target.value)}
-    onBlur={isTime
-      ? (e=>{ const v=normTime(e.target.value); if(v!==e.target.value) set(v); })
-      : type==="number"
-        ? (e=>{ const v=normDec(e.target.value); if(v!==e.target.value) set(v); })
-        : undefined}
-    placeholder={ph}
-    style={{width:"100%",background:"var(--cp-inp)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",borderRadius:7,padding:"9px 10px",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}}/>
-);
+const Inp = ({val,set,type="number",ph,isTime=false}) => {
+  const ref = useRef(null);
+  const isNum = type==="number" && !isTime;
+  const str = val==null ? "" : String(val);
+  // Pulsante "+": aggiunge un secondo importo alla stessa casella (es. conteggio di mezzogiorno + sera)
+  const aggiungi = (e) => {
+    e.preventDefault();
+    const base = str.trim();
+    if (base && !/[-+]$/.test(base)) set(base + "+");
+    setTimeout(() => { const el = ref.current; if (el) { el.focus(); const l = el.value.length; el.setSelectionRange(l, l); } }, 0);
+  };
+  return (
+    <div>
+     <div style={{position:"relative"}}>
+      <input ref={ref} type="text"
+        inputMode={isNum?"decimal":isTime?"numeric":"text"}
+        value={str} onChange={e=>set(e.target.value)}
+        onBlur={isTime
+          ? (e=>{ const v=normTime(e.target.value); if(v!==e.target.value) set(v); })
+          : isNum
+            ? (e=>{ const v=normDec(e.target.value).replace(/\s/g,"").replace(/[-+]+$/,""); if(v!==e.target.value) set(v); })
+            : undefined}
+        placeholder={ph}
+        style={{width:"100%",background:"var(--cp-inp)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",borderRadius:8,
+          padding: isNum ? "11px 44px 11px 12px" : "11px 12px",fontSize:16,boxSizing:"border-box",fontFamily:"inherit"}}/>
+      {isNum && (
+        <button type="button" tabIndex={-1} onMouseDown={e=>e.preventDefault()} onClick={aggiungi}
+          title="Aggiungi un altro importo" aria-label="Aggiungi un altro importo"
+          style={{position:"absolute",right:4,top:4,bottom:4,width:36,border:"none",borderRadius:6,
+            background:"var(--cp-bg4)",color:"#60a5fa",fontSize:20,fontWeight:800,lineHeight:1,cursor:"pointer",fontFamily:"inherit"}}>+</button>
+      )}
+     </div>
+      {isNum && isSomma(str) && (
+        <div style={{fontSize:12,color:"#4ade80",fontWeight:700,marginTop:3}}>= {eur(n(str))}</div>
+      )}
+    </div>
+  );
+};
 const Calc = ({label,val,color}) => (
   <div style={{flex:"1 1 110px"}}>
     <Lbl c={label}/>
@@ -905,20 +964,20 @@ const Block = ({title,accent,children}) => (
   <div style={{background:"var(--cp-bg3)",borderRadius:12,borderLeft:`4px solid ${accent}`,
     border:`1px solid var(--cp-border)`,borderLeftWidth:4,borderLeftColor:accent,
     padding:"14px 14px 8px",marginBottom:14}}>
-    <div style={{fontSize:11,fontWeight:800,color:accent,letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>{title}</div>
+    <div style={{fontSize:12.5,fontWeight:800,color:accent,letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>{title}</div>
     {children}
   </div>
 );
 const Stat = ({label,val,accent,big}) => (
   <div style={{background:"var(--cp-bg3)",borderRadius:10,borderTop:`3px solid ${accent}`,padding:"12px 14px",flex:"1 1 140px"}}>
-    <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:6}}>{label}</div>
+    <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:6}}>{label}</div>
     <div style={{fontSize:big?20:15,fontWeight:800,color:accent,fontVariantNumeric:"tabular-nums"}}>{val}</div>
   </div>
 );
 const RRow = ({label,val,color,bold}) => (
-  <div style={{display:"flex",justifyContent:"space-between",padding:"6px 0",borderBottom:"1px solid var(--cp-bg4)",fontSize:bold?14:12,fontWeight:bold?800:400}}>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,padding:"7px 0",borderBottom:"1px solid var(--cp-bg4)",fontSize:bold?14:12,fontWeight:bold?800:400}}>
     <span style={{color:bold?"var(--cp-text)":"var(--cp-text2)"}}>{label}</span>
-    <span style={{color:color||"var(--cp-text)",fontWeight:700}}>{val}</span>
+    <span style={{color:color||"var(--cp-text)",fontWeight:700,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{val}</span>
   </div>
 );
 
@@ -941,6 +1000,7 @@ const OPTIONAL_FIELDS = [
   {id:"gratta",   label:"Gratta e Vinci", tab:"giochi"},
   {id:"lotto",    label:"Lotto",          tab:"giochi"},
   {id:"virtual",  label:"Virtual",        tab:"giochi"},
+  {id:"lotteria", label:"Lotteria Natale", tab:"giochi"},
   {id:"lis",      label:"LIS",            tab:"giochi"},
   {id:"sisal",    label:"SISAL",          tab:"giochi"},
   {id:"valori",   label:"Valori Bollati", tab:"giochi"},
@@ -1014,12 +1074,12 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div>
             <div style={{fontSize:15,fontWeight:800,letterSpacing:2,color:"#60a5fa"}}>◈ CASSA PRO</div>
-            <div style={{fontSize:11,color:"#60a5fa88"}}>{dip.nome}</div>
+            <div style={{fontSize:12.5,color:"#60a5fa88"}}>{dip.nome}</div>
           </div>
           <div style={{display:"flex",gap:8,alignItems:"center"}}>
-            {flash&&<span style={{background:"var(--cp-bg2)",color:"#60a5fa",padding:"3px 10px",borderRadius:20,fontSize:11,fontWeight:700}}>✓ SALVATO</span>}
+            {flash&&<span style={{background:"var(--cp-bg2)",color:"#60a5fa",padding:"3px 10px",borderRadius:20,fontSize:12.5,fontWeight:700}}>✓ SALVATO</span>}
             <button onClick={onLock} style={{background:"var(--cp-bg2)",color:"#60a5fa",
-              border:"1px solid #1e3a5f",padding:"6px 12px",borderRadius:8,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              border:"1px solid #1e3a5f",padding:"6px 12px",borderRadius:8,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               🔒 Esci
             </button>
           </div>
@@ -1033,7 +1093,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
           ].map((s,i)=>(
             <select key={i} value={s.val} onChange={e=>s.set(+e.target.value)}
               style={{flex:1,background:"var(--cp-bg2)",color:"var(--cp-text)",border:"1px solid #1e3a5f",
-                padding:"7px 8px",borderRadius:8,fontSize:12,fontFamily:"inherit"}}>
+                padding:"7px 8px",borderRadius:8,fontSize:13,fontFamily:"inherit"}}>
               {s.opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
             </select>
           ))}
@@ -1045,7 +1105,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
         {/* Banner giorno bloccato */}
         {locked&&(
           <div style={{background:"#1a0a00",border:"1px solid #713f12",borderRadius:10,
-            padding:"10px 14px",marginBottom:14,fontSize:12,color:"#f97316",fontWeight:700}}>
+            padding:"10px 14px",marginBottom:14,fontSize:13,color:"#f97316",fontWeight:700}}>
             🔒 Giorno passato — sola lettura. Solo il giorno corrente è modificabile.
           </div>
         )}
@@ -1053,9 +1113,9 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
         {/* Card inserimento presenze */}
         <div style={{background:"var(--cp-bg3)",borderRadius:14,borderLeft:`4px solid ${locked?"#334155":"#60a5fa"}`,
           padding:16,marginBottom:14,opacity:locked?0.8:1}}>
-          <div style={{fontSize:11,color:locked?"var(--cp-text4)":"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:12}}>
+          <div style={{fontSize:12.5,color:locked?"var(--cp-text4)":"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:12}}>
             {String(day).padStart(2,"0")}/{String(month+1).padStart(2,"0")}/{year}
-            {isToday&&<span style={{marginLeft:8,background:"var(--cp-bg2)",color:"#4ade80",padding:"2px 8px",borderRadius:10,fontSize:10}}>OGGI</span>}
+            {isToday&&<span style={{marginLeft:8,background:"var(--cp-bg2)",color:"#4ade80",padding:"2px 8px",borderRadius:10,fontSize:11.5}}>OGGI</span>}
           </div>
 
           {isRisto ? (
@@ -1085,7 +1145,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
           ) : (<>
             {/* BAR — tipo giornata + orario */}
             <div style={{marginBottom:12}}>
-              <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>TIPO GIORNATA</div>
+              <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>TIPO GIORNATA</div>
               <select value={p.tipo||"lavoro"} disabled={locked}
                 onChange={e=>updP(dipIdx,day,"tipo",e.target.value)}
                 style={{width:"100%",background:"var(--cp-bg4)",color:locked?"var(--cp-text4)":TIPO_COLOR[p.tipo||"lavoro"],
@@ -1101,7 +1161,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                   {label:"USCITA", field:"uscita", ph:"16:00"},
                 ].map(({label,field,ph})=>(
                   <div key={field} style={{flex:1}}>
-                    <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>{label}</div>
+                    <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>{label}</div>
                     <input type="text" value={p[field]||""} disabled={locked}
                       onChange={e=>updP(dipIdx,day,field,e.target.value)}
                       onBlur={e=>{ const v=e.target.value.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,""); if(v!==e.target.value) updP(dipIdx,day,field,v); }}
@@ -1112,7 +1172,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                   </div>
                 ))}
                 <div style={{flex:1}}>
-                  <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>ORE</div>
+                  <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>ORE</div>
                   <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:7,
                     padding:"10px",fontSize:16,fontWeight:800,color:"#4ade80",textAlign:"center"}}>
                     {ore.toFixed(1)}h
@@ -1124,7 +1184,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
 
           {/* Note */}
           <div>
-            <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>NOTE</div>
+            <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>NOTE</div>
             <input type="text" value={p.nota||""} disabled={locked}
               onChange={e=>updP(dipIdx,day,"nota",e.target.value)}
               placeholder="Note..."
@@ -1136,7 +1196,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
 
         {/* Storico mese — oggi in cima, passati sotto */}
         <div style={{background:"var(--cp-bg3)",borderRadius:12,border:"1px solid var(--cp-border)",borderLeft:"4px solid #334155",padding:14}}>
-          <div style={{fontSize:11,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:10}}>
+          <div style={{fontSize:12.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:10}}>
             STORICO — {MONTHS[month]} {year}
           </div>
           {Array.from({length:days},(_,gi)=>{
@@ -1152,7 +1212,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
             return (
               <div key={d} onClick={()=>setDay(d)}
                 style={{display:"flex",justifyContent:"space-between",padding:"8px 6px",
-                  borderBottom:"1px solid var(--cp-border)",fontSize:12,cursor:"pointer",
+                  borderBottom:"1px solid var(--cp-border)",fontSize:13,cursor:"pointer",
                   background:isTod?"var(--cp-bg2)":"transparent",borderRadius:isTod?4:0}}>
                 <span style={{color:isTod?"#60a5fa":"var(--cp-text3)"}}>{wd} {d}{isTod?" 📍":""}</span>
                 <span style={{color:TIPO_COLOR[pp.tipo||"lavoro"],fontWeight:700}}>
@@ -1288,9 +1348,9 @@ export default function App() {
       r.style.setProperty("--cp-border",  "#1e293b");
       r.style.setProperty("--cp-border2", "#1e3a5f");
       r.style.setProperty("--cp-text",    "#e2e8f0");
-      r.style.setProperty("--cp-text2",   "#94a3b8");
-      r.style.setProperty("--cp-text3",   "#64748b");
-      r.style.setProperty("--cp-text4",   "#475569");
+      r.style.setProperty("--cp-text2",   "#cbd5e1");
+      r.style.setProperty("--cp-text3",   "#a3b1c4");
+      r.style.setProperty("--cp-text4",   "#8796ab");
       r.style.setProperty("--cp-header",  "#0a1520");
       r.style.setProperty("--cp-inp",     "#080e1c");
       r.style.setProperty("--cp-sel",     "#080e1c");
@@ -1304,7 +1364,7 @@ export default function App() {
       r.style.setProperty("--cp-text",    "#0f172a");
       r.style.setProperty("--cp-text2",   "#334155");
       r.style.setProperty("--cp-text3",   "#475569");
-      r.style.setProperty("--cp-text4",   "#64748b");
+      r.style.setProperty("--cp-text4",   "#55657a");
       r.style.setProperty("--cp-header",  "#ffffff");
       r.style.setProperty("--cp-inp",     "#ffffff");
       r.style.setProperty("--cp-sel",     "#f8fafc");
@@ -1570,11 +1630,22 @@ export default function App() {
   const prevMonth = month === 0 ? 11 : month - 1;
   const prevYear = month === 0 ? year - 1 : year;
   const prevDays = dim(prevYear, prevMonth);
-  let residuoPrecedente = 0;
-  for (let d = prevDays; d >= 1; d--) {
-    const pd = all[dk(prevYear, prevMonth, d)];
-    if (pd) { residuoPrecedente = calcDay(pd).movimento; break; }
-  }
+  // Residuo = contante iniziale + tutti i movimenti dei mesi precedenti − tutti i versamenti precedenti
+  // (prima prendeva solo il movimento dell'ultimo giorno del mese prima)
+  const cassaCfg = all.cassa_config || {};
+  const cfgStart = /^\d{4}-\d{2}$/.test(cassaCfg.start||"") ? cassaCfg.start : "";
+  const meseKey = (y, m) => `${y}-${String(m+1).padStart(2,"0")}`;
+  const curMese = meseKey(year, month);
+  const inRange = (y, m) => { const k = meseKey(y, m); return k < curMese && (!cfgStart || k >= cfgStart); };
+  let residuoPrecedente = (!cfgStart || cfgStart <= curMese) ? n(cassaCfg.iniziale) : 0;
+  Object.keys(all).forEach(k => {
+    const md = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+    if (md) { if (inRange(+md[1], +md[2]-1) && isRealDay(all[k])) residuoPrecedente += calcDay(all[k]).movimento; return; }
+    const mv = /^versamenti_(\d{4})_(\d{1,2})$/.exec(k);
+    if (mv && inRange(+mv[1], +mv[2]) && Array.isArray(all[k]))
+      residuoPrecedente -= all[k].reduce((s,v)=>s+n(v.importo),0);
+  });
+  void prevDays; // non più usato
   // Somma progressiva movimenti mese corrente
   const monthRows = Array.from({length:days},(_,i)=>{
     const d = all[dk(year,month,i+1)];
@@ -1582,7 +1653,7 @@ export default function App() {
     return {day:i+1,data:d,calc:c};
   });
   // Un giorno è "reale" solo se ha almeno un incasso principale inserito
-  const hasRealData = (d) => d && (n(d.bar) || n(d.risto) || n(d.tab_venduto) || n(d.art_tabacchi) || n(d.gratta_venduto) || n(d.lotto_venduto) || n(d.slot_raccolto) || n(d.dist_prelievo));
+  const hasRealData = isRealDay;
   const movMensile = monthRows.reduce((s,x)=>s+(hasRealData(x.data)?x.calc.movimento:0),0);
   const cassaAccumulata = residuoPrecedente + movMensile - totVersati;
 
@@ -1714,10 +1785,10 @@ export default function App() {
           <div>
             <div style={{fontSize:16,fontWeight:900,letterSpacing:2,color:"#f8fafc",
               fontFamily:"Georgia,'Times New Roman',serif"}}>La Lanterna</div>
-            <div style={{fontSize:9,color:"#334155",letterSpacing:2}}>CASSA PRO</div>
+            <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:2}}>CASSA PRO</div>
           </div>
           <div style={{display:"flex",gap:8,alignItems:"center"}}>
-            {flash&&<span style={{background:"var(--cp-bg3)",color:"#4ade80",padding:"3px 10px",borderRadius:20,fontSize:11,fontWeight:700}}>✓ SALVATO</span>}
+            {flash&&<span title="Salvato" style={{background:"var(--cp-bg3)",color:"#4ade80",padding:"3px 8px",borderRadius:20,fontSize:13,fontWeight:800}}>✓</span>}
             {/* Pulsante ricerca */}
             <button onClick={()=>{ setShowSearch(s=>!s); setShowSettings(false); }}
               title="Ricerca"
@@ -1752,7 +1823,7 @@ export default function App() {
               {hasAdminPIN() ? "🔒" : "🔓"}
             </button>
             <button onClick={()=>setView(v=>v==="day"?"month":v==="month"?"annual":"day")}
-              style={{background:"var(--cp-border)",color:"var(--cp-text2)",border:"1px solid #334155",padding:"6px 12px",borderRadius:8,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+              style={{background:"var(--cp-border)",color:"var(--cp-text2)",border:"1px solid #334155",padding:"6px 12px",borderRadius:8,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
               {view==="day"?"MESE ▸":view==="month"?"ANNO ▸":"◂ GIORNO"}
             </button>
           </div>
@@ -1764,7 +1835,7 @@ export default function App() {
             ...(view==="day"?[{val:day,set:setDay,opts:Array.from({length:days},(_,i)=>({v:i+1,l:i+1}))}]:[]),
           ].map((s,i)=>(
             <select key={i} value={s.val} onChange={e=>s.set(+e.target.value)}
-              style={{flex:1,background:"var(--cp-bg2)",color:"var(--cp-text)",border:"1px solid #1e293b",padding:"7px 8px",borderRadius:8,fontSize:12,fontFamily:"inherit"}}>
+              style={{flex:1,background:"var(--cp-bg2)",color:"var(--cp-text)",border:"1px solid #1e293b",padding:"7px 8px",borderRadius:8,fontSize:13,fontFamily:"inherit"}}>
               {s.opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
             </select>
           ))}
@@ -1774,15 +1845,15 @@ export default function App() {
       {/* ── PROMEMORIA BANNER ── */}
       {promemoria.length > 0 && (
         <div style={{background:"#1a0a00",borderBottom:"1px solid #7c2d12",padding:"10px 16px"}}>
-          <div style={{fontSize:10,color:"#f97316",fontWeight:800,letterSpacing:1,marginBottom:6}}>⚠️ PROMEMORIA SCADENZE</div>
+          <div style={{fontSize:11.5,color:"#f97316",fontWeight:800,letterSpacing:1,marginBottom:6}}>⚠️ PROMEMORIA SCADENZE</div>
           {promemoria.map((p,i)=>(
-            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1px solid #431407",fontSize:12}}>
+            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1px solid #431407",fontSize:13}}>
               <span style={{color: p.tipo==="scaduto"?"#f87171": p.tipo==="oggi"?"#fbbf24":"#fb923c"}}>
                 {p.tipo==="scaduto"?"🔴":p.tipo==="oggi"?"🟡":"🟠"} {p.testo}
-                {p.importo ? ` — ${p.importo}€` : ""}
+                {p.importo ? ` — ${eur(n(p.importo))}` : ""}
               </span>
-              <span style={{color:"var(--cp-text3)",fontSize:11}}>
-                {p.tipo==="scaduto" ? `Scaduto ${Math.abs(p.diff)}gg fa` : p.tipo==="oggi" ? "Oggi!" : `Tra ${p.diff}gg`}
+              <span style={{color:"var(--cp-text3)",fontSize:12.5}}>
+                {p.tipo==="backup" ? "Vai su Totali" : p.tipo==="scaduto" ? `Scaduto ${Math.abs(p.diff)}gg fa` : p.tipo==="oggi" ? "Oggi!" : `Tra ${p.diff}gg`}
               </span>
             </div>
           ))}
@@ -1807,13 +1878,13 @@ export default function App() {
           {mSpeseMensili>0&&(
             <Block title="Spese Mese per Categoria" accent="#f87171">
               {(mSpeseCat.contMerce>0||mSpeseCat.contFisso>0)&&<>
-                <div style={{fontSize:10,color:"#f87171",fontWeight:700,marginBottom:4}}>💵 CONTANTI</div>
+                <div style={{fontSize:11.5,color:"#f87171",fontWeight:700,marginBottom:4}}>💵 CONTANTI</div>
                 {mSpeseCat.contMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.contMerce)} color="var(--cp-text2)"/>}
                 {mSpeseCat.contFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.contFisso)} color="var(--cp-text2)"/>}
                 <RRow label="Totale contanti" val={eur(mSpeseCat.contMerce+mSpeseCat.contFisso)} color="#f87171" bold/>
               </>}
               {(mSpeseCat.eleMerce>0||mSpeseCat.eleFisso>0)&&<>
-                <div style={{fontSize:10,color:"#fb923c",fontWeight:700,margin:"10px 0 4px"}}>💳 ELETTRONICO</div>
+                <div style={{fontSize:11.5,color:"#fb923c",fontWeight:700,margin:"10px 0 4px"}}>💳 ELETTRONICO</div>
                 {mSpeseCat.eleMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.eleMerce)} color="var(--cp-text2)"/>}
                 {mSpeseCat.eleFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.eleFisso)} color="var(--cp-text2)"/>}
                 <RRow label="Totale elettronico" val={eur(mSpeseCat.eleMerce+mSpeseCat.eleFisso)} color="#fb923c" bold/>
@@ -1823,7 +1894,7 @@ export default function App() {
             </Block>
           )}
           <div style={{background:"var(--cp-bg3)",borderRadius:12,overflow:"hidden"}}>
-            <div style={{display:"grid",gridTemplateColumns:"28px 1fr 1fr 1fr 1fr",padding:"10px 14px",background:"var(--cp-bg4)",fontSize:9,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,gap:6}}>
+            <div style={{display:"grid",gridTemplateColumns:"28px 1fr 1fr 1fr 1fr",padding:"10px 14px",background:"var(--cp-bg4)",fontSize:10.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,gap:6}}>
               <span>G</span><span>MOV.</span><span>SPESE</span><span>GUAD.</span><span>CASSA</span>
             </div>
             {(() => {
@@ -1833,7 +1904,7 @@ export default function App() {
                 if (reale) cumulativo += c.movimento;
                 return (
                   <div key={d} onClick={()=>{setDay(d);setView("day");}}
-                    style={{display:"grid",gridTemplateColumns:"28px 1fr 1fr 1fr 1fr",padding:"10px 14px",fontSize:12,borderBottom:"1px solid #080e1c",gap:6,cursor:"pointer",opacity:reale?1:0.3}}>
+                    style={{display:"grid",gridTemplateColumns:"28px 1fr 1fr 1fr 1fr",padding:"10px 14px",fontSize:13,borderBottom:"1px solid #080e1c",gap:6,cursor:"pointer",opacity:reale?1:0.3}}>
                     <span style={{color:"var(--cp-text3)",fontWeight:800}}>{d}</span>
                     <span style={{color:"#4ade80"}}>{reale?eur(c.movimento):"—"}</span>
                     <span style={{color:"#f87171"}}>{reale?eur(c.spese_cont+c.spese_ele):"—"}</span>
@@ -1889,7 +1960,7 @@ export default function App() {
         return (
           <div style={{padding:16}}>
             <div style={{fontSize:16,fontWeight:800,marginBottom:4}}>📅 Anno {year}</div>
-            <div style={{fontSize:11,color:"var(--cp-text4)",marginBottom:16}}>Riepilogo tutti i mesi</div>
+            <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:16}}>Riepilogo tutti i mesi</div>
 
             {/* KPI annuali */}
             <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:20}}>
@@ -1903,17 +1974,17 @@ export default function App() {
 
             {/* Grafico a barre — Movimento */}
             <div style={{background:"var(--cp-bg3)",borderRadius:12,padding:14,marginBottom:14}}>
-              <div style={{fontSize:11,fontWeight:800,color:"#4ade80",letterSpacing:1,marginBottom:12}}>📊 MOVIMENTO MENSILE</div>
+              <div style={{fontSize:12.5,fontWeight:800,color:"#4ade80",letterSpacing:1,marginBottom:12}}>📊 MOVIMENTO MENSILE</div>
               {annualData.map(({mName,mi,mov,hasData})=>(
                 <div key={mi} onClick={()=>{setMonth(mi);setView("month");}}
                   style={{display:"flex",alignItems:"center",gap:8,marginBottom:7,cursor:"pointer"}}>
-                  <div style={{width:30,fontSize:10,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{mName.slice(0,3)}</div>
+                  <div style={{width:30,fontSize:11.5,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{mName.slice(0,3)}</div>
                   <div style={{flex:1,background:"var(--cp-bg4)",borderRadius:4,height:20,overflow:"hidden"}}>
                     {hasData&&<div style={{width:`${Math.min(100,Math.abs(mov)/maxMov*100)}%`,height:"100%",
                       background:mov>=0?"#4ade80":"#f87171",borderRadius:4,
                       transition:"width 0.3s",minWidth:2}}/>}
                   </div>
-                  <div style={{width:80,textAlign:"right",fontSize:11,fontWeight:700,
+                  <div style={{width:80,textAlign:"right",fontSize:12.5,fontWeight:700,
                     color:hasData?(mov>=0?"#4ade80":"#f87171"):"#334155",flexShrink:0}}>
                     {hasData?eur(mov):"—"}
                   </div>
@@ -1923,11 +1994,11 @@ export default function App() {
 
             {/* Grafico a barre — Guadagno */}
             <div style={{background:"var(--cp-bg3)",borderRadius:12,padding:14,marginBottom:14}}>
-              <div style={{fontSize:11,fontWeight:800,color:"#60a5fa",letterSpacing:1,marginBottom:12}}>📊 GUADAGNO MENSILE</div>
+              <div style={{fontSize:12.5,fontWeight:800,color:"#60a5fa",letterSpacing:1,marginBottom:12}}>📊 GUADAGNO MENSILE</div>
               {annualData.map(({mName,mi,guad,aggi,hasData})=>(
                 <div key={mi} onClick={()=>{setMonth(mi);setView("month");}}
                   style={{display:"flex",alignItems:"center",gap:8,marginBottom:7,cursor:"pointer"}}>
-                  <div style={{width:30,fontSize:10,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{mName.slice(0,3)}</div>
+                  <div style={{width:30,fontSize:11.5,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{mName.slice(0,3)}</div>
                   <div style={{flex:1,background:"var(--cp-bg4)",borderRadius:4,height:20,overflow:"hidden",position:"relative"}}>
                     {hasData&&<>
                       <div style={{width:`${Math.min(100,Math.abs(guad)/maxGuad*100)}%`,height:"100%",
@@ -1936,25 +2007,25 @@ export default function App() {
                         background:"#4ade8077",borderRadius:4,position:"absolute",top:"20%"}}/>
                     </>}
                   </div>
-                  <div style={{width:80,textAlign:"right",fontSize:11,fontWeight:700,
+                  <div style={{width:80,textAlign:"right",fontSize:12.5,fontWeight:700,
                     color:hasData?(guad>=0?"#60a5fa":"#f87171"):"#334155",flexShrink:0}}>
                     {hasData?eur(guad+aggi):"—"}
                   </div>
                 </div>
               ))}
-              <div style={{fontSize:10,color:"#334155",marginTop:6}}>🟦 guadagno · 🟩 guadagno+aggi</div>
+              <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:6}}>🟦 guadagno · 🟩 guadagno+aggi</div>
             </div>
 
             {/* Tabella riepilogo mensile */}
             <div style={{background:"var(--cp-bg3)",borderRadius:12,overflow:"hidden",marginBottom:14}}>
               <div style={{display:"grid",gridTemplateColumns:"50px 1fr 1fr 1fr 1fr",
-                padding:"10px 12px",background:"var(--cp-bg4)",fontSize:9,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,gap:4}}>
+                padding:"10px 12px",background:"var(--cp-bg4)",fontSize:10.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,gap:4}}>
                 <span>MESE</span><span>MOV.</span><span>GUAD.</span><span>AGGI</span><span>VERSATO</span>
               </div>
               {annualData.map(({mName,mi,mov,guad,versato,aggi,hasData})=>(
                 <div key={mi} onClick={()=>{setMonth(mi);setView("month");}}
                   style={{display:"grid",gridTemplateColumns:"50px 1fr 1fr 1fr 1fr",
-                    padding:"10px 12px",fontSize:11,borderBottom:"1px solid #080e1c",
+                    padding:"10px 12px",fontSize:12.5,borderBottom:"1px solid #080e1c",
                     gap:4,cursor:"pointer",opacity:hasData?1:0.3}}>
                   <span style={{color:"var(--cp-text3)",fontWeight:800}}>{mName.slice(0,3)}</span>
                   <span style={{color:"#4ade80"}}>{hasData?eur(mov):"—"}</span>
@@ -1964,7 +2035,7 @@ export default function App() {
                 </div>
               ))}
               <div style={{display:"grid",gridTemplateColumns:"50px 1fr 1fr 1fr 1fr",
-                padding:"10px 12px",fontSize:11,gap:4,background:"var(--cp-bg4)",fontWeight:800}}>
+                padding:"10px 12px",fontSize:12.5,gap:4,background:"var(--cp-bg4)",fontWeight:800}}>
                 <span style={{color:"var(--cp-text)"}}>TOT</span>
                 <span style={{color:"#4ade80"}}>{eur(totMov)}</span>
                 <span style={{color:totGuad>=0?"#60a5fa":"#f87171"}}>{eur(totGuad)}</span>
@@ -1972,17 +2043,17 @@ export default function App() {
                 <span style={{color:"#f87171"}}>{eur(totVers)}</span>
               </div>
             </div>
-            <div style={{fontSize:11,color:"#334155",textAlign:"center"}}>Clicca su un mese per aprirlo</div>
+            <div style={{fontSize:12.5,color:"var(--cp-text4)",textAlign:"center"}}>Clicca su un mese per aprirlo</div>
 
             {/* Grafico spese per mese */}
             {totSpA>0&&(
               <div style={{background:"var(--cp-bg3)",borderRadius:12,border:"1px solid var(--cp-border)",padding:14,marginTop:14}}>
-                <div style={{fontSize:11,fontWeight:800,color:"#f87171",letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>Spese per Mese</div>
+                <div style={{fontSize:12.5,fontWeight:800,color:"#f87171",letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>Spese per Mese</div>
                 {annualData.map(m=>{
                   if(!m.spTot) return (
                     <div key={m.mi} style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                      <div style={{width:32,fontSize:10,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{m.mName.slice(0,3)}</div>
-                      <div style={{fontSize:10,color:"var(--cp-text4)"}}>—</div>
+                      <div style={{width:32,fontSize:11.5,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{m.mName.slice(0,3)}</div>
+                      <div style={{fontSize:11.5,color:"var(--cp-text4)"}}>—</div>
                     </div>
                   );
                   const pctCont = (m.spCont/maxSp)*100;
@@ -1990,21 +2061,21 @@ export default function App() {
                   return (
                     <div key={m.mi} style={{marginBottom:8}}>
                       <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
-                        <span style={{fontSize:10,color:"var(--cp-text3)",fontWeight:700}}>{m.mName.slice(0,3).toUpperCase()}</span>
-                        <span style={{fontSize:11,fontWeight:800,color:"#f87171"}}>{eur(m.spTot)}</span>
+                        <span style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700}}>{m.mName.slice(0,3).toUpperCase()}</span>
+                        <span style={{fontSize:12.5,fontWeight:800,color:"#f87171"}}>{eur(m.spTot)}</span>
                       </div>
                       <div style={{background:"var(--cp-bg4)",borderRadius:4,height:12,overflow:"hidden",display:"flex"}}>
                         <div style={{height:"100%",width:`${pctCont}%`,background:"#f87171",borderRadius:"4px 0 0 4px"}}/>
                         <div style={{height:"100%",width:`${pctEle}%`,background:"#fb923c"}}/>
                       </div>
-                      <div style={{display:"flex",gap:12,marginTop:2,fontSize:9,color:"var(--cp-text4)"}}>
+                      <div style={{display:"flex",gap:12,marginTop:2,fontSize:10.5,color:"var(--cp-text4)"}}>
                         {m.spCont>0&&<span style={{color:"#f87171"}}>💵 {eur(m.spCont)}</span>}
                         {m.spEle>0&&<span style={{color:"#fb923c"}}>💳 {eur(m.spEle)}</span>}
                       </div>
                     </div>
                   );
                 })}
-                <div style={{display:"flex",gap:16,marginTop:8,fontSize:10}}>
+                <div style={{display:"flex",gap:16,marginTop:8,fontSize:11.5}}>
                   <span style={{color:"#f87171"}}>■ Contanti</span>
                   <span style={{color:"#fb923c"}}>■ Elettronico</span>
                 </div>
@@ -2014,26 +2085,26 @@ export default function App() {
             {/* Tabella spese annuali per categoria */}
             {totSpA>0&&(
               <div style={{background:"var(--cp-bg3)",borderRadius:12,border:"1px solid var(--cp-border)",padding:14,marginTop:14}}>
-                <div style={{fontSize:11,fontWeight:800,color:"#f87171",letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>Spese Anno per Categoria</div>
+                <div style={{fontSize:12.5,fontWeight:800,color:"#f87171",letterSpacing:1.5,textTransform:"uppercase",marginBottom:12}}>Spese Anno per Categoria</div>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
                   <div style={{background:"var(--cp-bg4)",borderRadius:8,padding:10}}>
-                    <div style={{fontSize:9,color:"#f87171",fontWeight:800,marginBottom:6}}>💵 CONTANTI</div>
-                    <div style={{display:"flex",justifyContent:"space-between",fontSize:12,marginBottom:4}}>
+                    <div style={{fontSize:10.5,color:"#f87171",fontWeight:800,marginBottom:6}}>💵 CONTANTI</div>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:4}}>
                       <span style={{color:"var(--cp-text3)"}}>🛒 Merce</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpMerceCont)}</span>
                     </div>
-                    <div style={{display:"flex",justifyContent:"space-between",fontSize:12}}>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
                       <span style={{color:"var(--cp-text3)"}}>🏢 Fissi</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpFissoCont)}</span>
                     </div>
                   </div>
                   <div style={{background:"var(--cp-bg4)",borderRadius:8,padding:10}}>
-                    <div style={{fontSize:9,color:"#fb923c",fontWeight:800,marginBottom:6}}>💳 ELETTRONICO</div>
-                    <div style={{display:"flex",justifyContent:"space-between",fontSize:12,marginBottom:4}}>
+                    <div style={{fontSize:10.5,color:"#fb923c",fontWeight:800,marginBottom:6}}>💳 ELETTRONICO</div>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:4}}>
                       <span style={{color:"var(--cp-text3)"}}>🛒 Merce</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpMerceEle)}</span>
                     </div>
-                    <div style={{display:"flex",justifyContent:"space-between",fontSize:12}}>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
                       <span style={{color:"var(--cp-text3)"}}>🏢 Fissi</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpFissoEle)}</span>
                     </div>
@@ -2098,7 +2169,7 @@ export default function App() {
 
         return (
           <div style={{background:"var(--cp-bg2)",borderBottom:"2px solid #60a5fa",padding:16}}>
-            <div style={{fontSize:11,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:10}}>🔍 RICERCA</div>
+            <div style={{fontSize:12.5,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:10}}>🔍 RICERCA</div>
             <input type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}
               placeholder="Cerca per fornitore, banca, importo, nota..."
               autoFocus
@@ -2107,36 +2178,36 @@ export default function App() {
                 fontSize:14,fontFamily:"inherit",boxSizing:"border-box",marginBottom:12}}/>
 
             {/* Risultati Spese */}
-            <div style={{fontSize:10,color:"#f87171",fontWeight:800,letterSpacing:1,marginBottom:6}}>
+            <div style={{fontSize:11.5,color:"#f87171",fontWeight:800,letterSpacing:1,marginBottom:6}}>
               📋 SPESE ({risultatiSpese.length})
             </div>
-            {risultatiSpese.length===0&&<div style={{fontSize:12,color:"var(--cp-text4)",marginBottom:12}}>Nessuna spesa trovata</div>}
+            {risultatiSpese.length===0&&<div style={{fontSize:13,color:"var(--cp-text4)",marginBottom:12}}>Nessuna spesa trovata</div>}
             {risultatiSpese.slice(0,30).map((s,i)=>(
               <div key={i} style={{background:"var(--cp-bg3)",borderRadius:8,padding:"8px 12px",marginBottom:6,
                 border:"1px solid var(--cp-border)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
-                  <div style={{fontSize:12,fontWeight:700,color:"var(--cp-text)"}}>{s.dove} <span style={{color:"var(--cp-text4)",fontWeight:400}}>({s.tipo==="fisso"?"🏢 Fisso":"🛒 Merce"})</span></div>
-                  <div style={{fontSize:10,color:"var(--cp-text4)"}}>{s.data}{s.nota?` — ${s.nota}`:""}</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"var(--cp-text)"}}>{s.dove} <span style={{color:"var(--cp-text4)",fontWeight:400}}>({s.tipo==="fisso"?"🏢 Fisso":"🛒 Merce"})</span></div>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)"}}>{s.data}{s.nota?` — ${s.nota}`:""}</div>
                 </div>
                 <div style={{textAlign:"right",flexShrink:0,marginLeft:8}}>
-                  {s.contante>0&&<div style={{fontSize:12,color:"#f87171",fontWeight:700}}>💵 {eur(s.contante)}</div>}
-                  {s.elettronico>0&&<div style={{fontSize:12,color:"#fb923c",fontWeight:700}}>💳 {eur(s.elettronico)}</div>}
+                  {s.contante>0&&<div style={{fontSize:13,color:"#f87171",fontWeight:700}}>💵 {eur(s.contante)}</div>}
+                  {s.elettronico>0&&<div style={{fontSize:13,color:"#fb923c",fontWeight:700}}>💳 {eur(s.elettronico)}</div>}
                 </div>
               </div>
             ))}
-            {risultatiSpese.length>30&&<div style={{fontSize:11,color:"var(--cp-text4)",marginBottom:8}}>...e altri {risultatiSpese.length-30}. Affina la ricerca.</div>}
+            {risultatiSpese.length>30&&<div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:8}}>...e altri {risultatiSpese.length-30}. Affina la ricerca.</div>}
 
             {/* Risultati Versamenti */}
-            <div style={{fontSize:10,color:"#60a5fa",fontWeight:800,letterSpacing:1,margin:"12px 0 6px"}}>
+            <div style={{fontSize:11.5,color:"#60a5fa",fontWeight:800,letterSpacing:1,margin:"12px 0 6px"}}>
               🏛️ VERSAMENTI ({risultatiVers.length})
             </div>
-            {risultatiVers.length===0&&<div style={{fontSize:12,color:"var(--cp-text4)"}}>Nessun versamento trovato</div>}
+            {risultatiVers.length===0&&<div style={{fontSize:13,color:"var(--cp-text4)"}}>Nessun versamento trovato</div>}
             {risultatiVers.slice(0,20).map((v,i)=>(
               <div key={i} style={{background:"var(--cp-bg3)",borderRadius:8,padding:"8px 12px",marginBottom:6,
                 border:"1px solid var(--cp-border)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
-                  <div style={{fontSize:12,fontWeight:700,color:"var(--cp-text)"}}>{v.banca}</div>
-                  <div style={{fontSize:10,color:"var(--cp-text4)"}}>{v.data}{v.nota?` — ${v.nota}`:""}</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"var(--cp-text)"}}>{v.banca}</div>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)"}}>{v.data}{v.nota?` — ${v.nota}`:""}</div>
                 </div>
                 <div style={{fontSize:13,color:"#60a5fa",fontWeight:800,marginLeft:8}}>{eur(v.importo)}</div>
               </div>
@@ -2146,17 +2217,17 @@ export default function App() {
       })()}
       {showSettings&&(
         <div style={{background:"var(--cp-bg2)",borderBottom:"2px solid #60a5fa",padding:16}}>
-          <div style={{fontSize:11,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:14}}>⚙️ IMPOSTAZIONI</div>
+          <div style={{fontSize:12.5,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:14}}>⚙️ IMPOSTAZIONI</div>
 
           {/* Campi opzionali */}
-          <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:800,letterSpacing:1,marginBottom:8}}>CAMPI ATTIVI</div>
+          <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,letterSpacing:1,marginBottom:8}}>CAMPI ATTIVI</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
             {OPTIONAL_FIELDS.map(f=>(
               <button key={f.id} onClick={()=>updSetting(`field_${f.id}`,!fieldOn(f.id))}
                 style={{background:fieldOn(f.id)?"#052e16":"var(--cp-bg3)",
                   color:fieldOn(f.id)?"#4ade80":"var(--cp-text4)",
                   border:`1px solid ${fieldOn(f.id)?"#166534":"var(--cp-border)"}`,
-                  borderRadius:20,padding:"5px 12px",fontSize:11,fontWeight:700,
+                  borderRadius:20,padding:"5px 12px",fontSize:12.5,fontWeight:700,
                   cursor:"pointer",fontFamily:"inherit"}}>
                 {fieldOn(f.id)?"✓ ":""}{f.label}
               </button>
@@ -2164,20 +2235,37 @@ export default function App() {
           </div>
 
           {/* Tab opzionali */}
-          <div style={{fontSize:10,color:"var(--cp-text3)",fontWeight:800,letterSpacing:1,marginBottom:8}}>TAB VISIBILI</div>
+          <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,letterSpacing:1,marginBottom:8}}>TAB VISIBILI</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:8}}>
             {TABS.filter(t=>OPTIONAL_TABS.includes(t.id)).map(t=>(
               <button key={t.id} onClick={()=>updSetting(`tab_${t.id}`,!tabOn(t.id))}
                 style={{background:tabOn(t.id)?"#0a1a2a":"var(--cp-bg3)",
                   color:tabOn(t.id)?"#60a5fa":"var(--cp-text4)",
                   border:`1px solid ${tabOn(t.id)?"#1e3a5f":"var(--cp-border)"}`,
-                  borderRadius:20,padding:"5px 12px",fontSize:11,fontWeight:700,
+                  borderRadius:20,padding:"5px 12px",fontSize:12.5,fontWeight:700,
                   cursor:"pointer",fontFamily:"inherit"}}>
                 {tabOn(t.id)?"✓ ":""}{t.label}
               </button>
             ))}
           </div>
-          <div style={{fontSize:10,color:"var(--cp-text4)"}}>Incassi e Totali sono sempre visibili</div>
+          <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:16}}>Incassi e Totali sono sempre visibili</div>
+
+          {/* Punto di partenza della cassa accumulata */}
+          <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,letterSpacing:1,marginBottom:8}}>CASSA ACCUMULATA — PUNTO DI PARTENZA</div>
+          <Row>
+            <div style={{flex:"1 1 150px"}}>
+              <Lbl c="Conta dal mese"/>
+              <select value={cfgStart} onChange={e=>save({...all,cassa_config:{...cassaCfg,start:e.target.value}})}
+                style={{width:"100%",background:"var(--cp-inp)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",borderRadius:7,padding:"9px 10px",fontSize:14,fontFamily:"inherit"}}>
+                <option value="">Tutto lo storico</option>
+                {[now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1].flatMap(y=>MONTHS.map((mn,mi)=>(
+                  <option key={`${y}-${mi}`} value={meseKey(y,mi)}>{mn} {y}</option>
+                )))}
+              </select>
+            </div>
+            <Fld label="Contante iniziale (€)" val={cassaCfg.iniziale||""} set={v=>save({...all,cassa_config:{...cassaCfg,iniziale:v}})}/>
+          </Row>
+          <div style={{fontSize:11.5,color:"var(--cp-text4)"}}>I dati di prova dei mesi prima di questa data non vengono contati nella cassa accumulata</div>
         </div>
       )}
 
@@ -2187,7 +2275,7 @@ export default function App() {
           <div style={{display:"flex",overflowX:"auto",borderBottom:"1px solid #1e293b",background:"var(--cp-bg)"}}>
             {TABS.filter(t=>!OPTIONAL_TABS.includes(t.id)||tabOn(t.id)).map(t=>(
               <button key={t.id} onClick={()=>setTab(t.id)}
-                style={{flex:"0 0 auto",padding:"12px 12px",background:"transparent",color:tab===t.id?"var(--cp-text)":"var(--cp-text4)",border:"none",borderBottom:tab===t.id?"2px solid #4ade80":"2px solid transparent",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
+                style={{flex:"0 0 auto",padding:"12px 12px",background:"transparent",color:tab===t.id?"var(--cp-text)":"var(--cp-text4)",border:"none",borderBottom:tab===t.id?"2px solid #4ade80":"2px solid transparent",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
                 {t.label}
               </button>
             ))}
@@ -2213,7 +2301,7 @@ export default function App() {
               </Block>
               <Block title="Articoli Tabacchi" accent="#a3e635">
                 <Row><Fld label="Incasso Articoli (€)" val={today.art_tabacchi} set={v=>upd("art_tabacchi",v)}/></Row>
-                <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:6}}>↑ Entra nel movimento come il Bar</div>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:6}}>↑ Entra nel movimento come il Bar</div>
               </Block>
               {fieldOn("dist")&&(
                 <Block title="Distributore Sigarette" accent="#f97316">
@@ -2223,12 +2311,12 @@ export default function App() {
                   </Row>
                 <Row>
                   <Fld label="Slot POS (€)" val={today.dist_slot_pos} set={v=>upd("dist_slot_pos",v)}/>
-                  <div style={{flex:2,display:"flex",alignItems:"flex-end",paddingBottom:10}}><span style={{fontSize:11,color:"var(--cp-text4)"}}>📝 Solo annotazione — non incide sui conti</span></div>
+                  <div style={{flex:2,display:"flex",alignItems:"flex-end",paddingBottom:10}}><span style={{fontSize:12.5,color:"var(--cp-text4)"}}>📝 Solo annotazione — non incide sui conti</span></div>
                 </Row>
               </Block>
               )}
               <Block title="Arrotondamento" accent="var(--cp-text2)">
-                <Row><Fld label="± Arrotondamento (€)" val={today.arrotondamento} set={v=>upd("arrotondamento",v)}/><div style={{flex:2,display:"flex",alignItems:"flex-end",paddingBottom:10}}><span style={{fontSize:11,color:"var(--cp-text4)"}}>Valore ± per eliminare i decimali</span></div></Row>
+                <Row><Fld label="± Arrotondamento (€)" val={today.arrotondamento} set={v=>upd("arrotondamento",v)}/><div style={{flex:2,display:"flex",alignItems:"flex-end",paddingBottom:10}}><span style={{fontSize:12.5,color:"var(--cp-text4)"}}>Valore ± per eliminare i decimali</span></div></Row>
               </Block>
             </>}
 
@@ -2245,10 +2333,11 @@ export default function App() {
                 </Block>
               )}
               <Block title="Altri Giochi e Servizi" accent="#34d399">
-                <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:10}}>↓ Inserisci la rimanenza già calcolata — attiva/disattiva i campi dalle ⚙️ Impostazioni</div>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:10}}>↓ Inserisci la rimanenza già calcolata — attiva/disattiva i campi dalle ⚙️ Impostazioni</div>
                 <Row>
                   {fieldOn("toto")&&<Fld label="Scommesse (€)" val={today.toto} set={v=>upd("toto",v)}/>}
                   {fieldOn("virtual")&&<Fld label="Virtual (€)" val={today.virtual} set={v=>upd("virtual",v)}/>}
+                  {fieldOn("lotteria")&&<Fld label="Lotteria Natale (€)" val={today.lotteria} set={v=>upd("lotteria",v)}/>}
                 </Row>
                 <Row>
                   {fieldOn("lis")&&<Fld label="LIS (€)" val={today.lis} set={v=>upd("lis",v)}/>}
@@ -2260,8 +2349,8 @@ export default function App() {
                     <Fld label="Servizi (€)" val={today.servizi} set={v=>upd("servizi",v)} flex="1 1 100%"/>
                   </Row>
                 )}
-                {!fieldOn("toto")&&!fieldOn("virtual")&&!fieldOn("lis")&&!fieldOn("sisal")&&!fieldOn("valori")&&!fieldOn("servizi")&&(
-                  <div style={{textAlign:"center",color:"var(--cp-text4)",padding:"16px 0",fontSize:12}}>
+                {!fieldOn("toto")&&!fieldOn("virtual")&&!fieldOn("lotteria")&&!fieldOn("lis")&&!fieldOn("sisal")&&!fieldOn("valori")&&!fieldOn("servizi")&&(
+                  <div style={{textAlign:"center",color:"var(--cp-text4)",padding:"16px 0",fontSize:13}}>
                     Tutti i campi disattivati — riattivali dalle ⚙️ Impostazioni
                   </div>
                 )}
@@ -2293,8 +2382,8 @@ export default function App() {
             {/* ── CASSA ── */}
             {tab==="cassa"&&<>
               <div style={{background:"var(--cp-bg3)",borderRadius:10,padding:12,marginBottom:14,borderLeft:"4px solid #475569"}}>
-                <div style={{fontSize:10,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:6}}>LOGICA PF / MONETE / DEBITI</div>
-                <div style={{fontSize:11,color:"var(--cp-text3)",lineHeight:1.7}}>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:6}}>LOGICA PF / MONETE / DEBITI</div>
+                <div style={{fontSize:12.5,color:"var(--cp-text3)",lineHeight:1.7}}>
                   <b style={{color:"var(--cp-text)"}}>Ieri</b> = precompilato automaticamente da ieri sera → si <b style={{color:"#4ade80"}}>somma</b><br/>
                   <b style={{color:"var(--cp-text)"}}>Domani</b> = quanto lasci stasera → si <b style={{color:"#f87171"}}>sottrae</b> e va automaticamente come "Ieri" di domani
                 </div>
@@ -2309,7 +2398,7 @@ export default function App() {
                     <Fld label="Domani (lascio stasera)" val={today[c.fDom]} set={v=>upd(c.fDom,v)}/>
                     <Calc label="Impatto movimento" val={c.diff} color={c.diff>=0?"#4ade80":"#f87171"}/>
                   </Row>
-                  <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:6}}>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:6}}>
                     ↑ "Ieri" è precompilato automaticamente ma puoi modificarlo se necessario
                   </div>
                 </Block>
@@ -2321,7 +2410,7 @@ export default function App() {
                   <Fld label="Domani (aggiorna)" val={today.debiti_domani} set={v=>upd("debiti_domani",v)}/>
                   <Calc label="Impatto movimento" val={calc.debiti_diff} color={calc.debiti_diff>=0?"#4ade80":"#f87171"}/>
                 </Row>
-                <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:12}}>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:12}}>
                   ↑ "Ieri" precompilato da ieri — "Domani" si porta al giorno dopo
                 </div>
 
@@ -2341,28 +2430,28 @@ export default function App() {
                   return (<>
                     <div style={{borderTop:"1px solid #1e293b",paddingTop:12,marginTop:4}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-                        <span style={{fontSize:10,color:"#f87171",fontWeight:800,letterSpacing:1}}>REGISTRO DEBITI</span>
-                        <span style={{fontSize:12,color:"#f87171",fontWeight:800}}>Totale aperto: {eur(totAperti)}</span>
+                        <span style={{fontSize:11.5,color:"#f87171",fontWeight:800,letterSpacing:1}}>REGISTRO DEBITI</span>
+                        <span style={{fontSize:13,color:"#f87171",fontWeight:800}}>Totale aperto: {eur(totAperti)}</span>
                       </div>
                       {debiti.length===0&&(
-                        <div style={{textAlign:"center",color:"var(--cp-text4)",padding:"16px 0",fontSize:12}}>Nessun debito registrato</div>
+                        <div style={{textAlign:"center",color:"var(--cp-text4)",padding:"16px 0",fontSize:13}}>Nessun debito registrato</div>
                       )}
                       {debiti.map((d,i)=>(
                         <div key={i} style={{background:"var(--cp-bg4)",borderRadius:10,
                           borderLeft:`3px solid ${d.pagato?"#4ade80":"#f87171"}`,
                           padding:12,marginBottom:8,opacity:d.pagato?0.55:1}}>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                            <span style={{fontSize:10,fontWeight:800,color:d.pagato?"#4ade80":"#f87171"}}>
+                            <span style={{fontSize:11.5,fontWeight:800,color:d.pagato?"#4ade80":"#f87171"}}>
                               {d.pagato?"✅ PAGATO":"🔴 APERTO"}
                             </span>
                             <div style={{display:"flex",gap:6}}>
                               <button onClick={()=>flagPagato(i)}
                                 style={{background:d.pagato?"#052e16":"#450a0a",color:d.pagato?"#4ade80":"#f87171",
-                                  border:"none",borderRadius:5,padding:"3px 9px",fontSize:11,cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>
+                                  border:"none",borderRadius:5,padding:"3px 9px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>
                                 {d.pagato?"↩ Riapri":"✓ Pagato"}
                               </button>
                               <button onClick={()=>delDebito(i)}
-                                style={{background:"var(--cp-border)",color:"var(--cp-text3)",border:"none",borderRadius:5,padding:"3px 7px",fontSize:11,cursor:"pointer"}}>✕</button>
+                                style={{background:"var(--cp-border)",color:"var(--cp-text3)",border:"none",borderRadius:5,padding:"3px 7px",fontSize:12.5,cursor:"pointer"}}>✕</button>
                             </div>
                           </div>
                           <Row>
@@ -2370,12 +2459,12 @@ export default function App() {
                             <Fld label="Importo €" val={d.importo} set={v=>updDebito(i,"importo",v)}/>
                             <div style={{flex:"1 1 90px"}}><Lbl c="Data"/><Inp val={d.data} set={v=>updDebito(i,"data",v)} type="text" ph="gg/mm/aa"/></div>
                           </Row>
-                          {d.pagato&&d.dataPagato&&<div style={{fontSize:10,color:"#4ade80",marginTop:4}}>Pagato il: {d.dataPagato}</div>}
+                          {d.pagato&&d.dataPagato&&<div style={{fontSize:11.5,color:"#4ade80",marginTop:4}}>Pagato il: {d.dataPagato}</div>}
                         </div>
                       ))}
                       <button onClick={addDebito}
                         style={{width:"100%",background:"#1a0505",color:"#f87171",border:"2px dashed #7f1d1d",
-                          borderRadius:8,padding:11,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:4}}>
+                          borderRadius:8,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:4}}>
                         + Aggiungi debito
                       </button>
                     </div>
@@ -2394,8 +2483,8 @@ export default function App() {
               {(today.spese||[]).map((sp,i)=>(
                 <div key={i} style={{background:"var(--cp-bg3)",borderRadius:12,borderLeft:"4px solid #f87171",padding:14,marginBottom:10}}>
                   <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
-                    <span style={{fontSize:10,color:"#f87171",fontWeight:800,letterSpacing:1}}>SPESA #{i+1}</span>
-                    <button onClick={()=>delSpesa(i)} style={{background:"#450a0a",color:"#f87171",border:"none",borderRadius:6,padding:"3px 10px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
+                    <span style={{fontSize:11.5,color:"#f87171",fontWeight:800,letterSpacing:1}}>SPESA #{i+1}</span>
+                    <button onClick={()=>delSpesa(i)} style={{background:"#450a0a",color:"#f87171",border:"none",borderRadius:6,padding:"3px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
                   </div>
                   <Row>
                     <div style={{flex:"2 1 160px"}}><Lbl c="Fornitore / Dove"/><Inp val={sp.dove} set={v=>updSpesa(i,"dove",v)} type="text" ph="es. LEKKERLAND, AFFITTO..."/></div>
@@ -2426,8 +2515,8 @@ export default function App() {
                 <Stat label="Cassa residua" val={eur(cassaOggi)} accent={cassaOggi>=0?"#4ade80":"#f87171"} big/>
               </div>
               <div style={{background:"var(--cp-bg3)",borderRadius:10,padding:12,marginBottom:14,borderLeft:"4px solid #60a5fa"}}>
-                <div style={{fontSize:10,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:4}}>COME FUNZIONA</div>
-                <div style={{fontSize:11,color:"var(--cp-text3)",lineHeight:1.7}}>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,marginBottom:4}}>COME FUNZIONA</div>
+                <div style={{fontSize:12.5,color:"var(--cp-text3)",lineHeight:1.7}}>
                   La cassa accumula i movimenti giornalieri dal mese precedente.<br/>
                   Ogni versamento in banca/cassa si <b style={{color:"#f87171"}}>sottrae</b> dal totale accumulato.<br/>
                   Il residuo si porta automaticamente al mese successivo.
@@ -2436,8 +2525,8 @@ export default function App() {
               {versamenti.map((v,i)=>(
                 <div key={i} style={{background:"var(--cp-bg3)",borderRadius:12,borderLeft:"4px solid #60a5fa",padding:14,marginBottom:10}}>
                   <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
-                    <span style={{fontSize:10,color:"#60a5fa",fontWeight:800,letterSpacing:1}}>VERSAMENTO #{i+1}</span>
-                    <button onClick={()=>delVersamento(i)} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"none",borderRadius:6,padding:"3px 10px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
+                    <span style={{fontSize:11.5,color:"#60a5fa",fontWeight:800,letterSpacing:1}}>VERSAMENTO #{i+1}</span>
+                    <button onClick={()=>delVersamento(i)} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"none",borderRadius:6,padding:"3px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
                   </div>
                   <Row>
                     <Fld label="Importo versato (€)" val={v.importo} set={val=>updVersamento(i,"importo",val)}/>
@@ -2451,29 +2540,29 @@ export default function App() {
 
             {/* ── AGGI ── */}
             {tab==="aggi"&&<>
-              <div style={{fontSize:11,color:"var(--cp-text4)",marginBottom:14,lineHeight:1.6}}>Aggi di <b style={{color:"var(--cp-text)"}}>{MONTHS[month]} {year}</b> — aggiungi una riga per ogni accredito ricevuto.</div>
+              <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:14,lineHeight:1.6}}>Aggi di <b style={{color:"var(--cp-text)"}}>{MONTHS[month]} {year}</b> — aggiungi una riga per ogni accredito ricevuto.</div>
               {[
                 {title:"Aggi Bar",accent:"#4ade80",voci:AGGI_BAR_VOCI,totale:totAggiBar,rowColor:"#a3e635"},
                 {title:"Aggi Tabacchi",accent:"#fb923c",voci:AGGI_TAB_VOCI,totale:totAggiTab,rowColor:"#fdba74"},
               ].map(gruppo=>(
                 <Block key={gruppo.title} title={gruppo.title} accent={gruppo.accent}>
                   <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
-                    <span style={{fontSize:11,color:"var(--cp-text3)"}}>Totale</span>
+                    <span style={{fontSize:12.5,color:"var(--cp-text3)"}}>Totale</span>
                     <span style={{fontSize:16,fontWeight:800,color:gruppo.accent}}>{eur(gruppo.totale)}</span>
                   </div>
                   {gruppo.voci.map(voce=>(
                     <div key={voce} style={{marginBottom:14}}>
-                      <div style={{fontSize:11,fontWeight:800,color:gruppo.rowColor,marginBottom:6}}>
+                      <div style={{fontSize:12.5,fontWeight:800,color:gruppo.rowColor,marginBottom:6}}>
                         {aggiLabel(voce)} <span style={{color:gruppo.accent,fontWeight:400,marginLeft:6}}>{eur(totAggio(voce))}</span>
                       </div>
                       {(aggi[voce]||[emptyAggio()]).map((ag,i)=>(
                         <div key={i} style={{display:"flex",gap:8,alignItems:"flex-end",marginBottom:6}}>
                           <div style={{flex:"1 1 90px"}}>{i===0&&<Lbl c="Importo (€)"/>}<Inp val={ag.importo} set={v=>updAggio(voce,i,"importo",v)}/></div>
                           <div style={{flex:"2 1 150px"}}>{i===0&&<Lbl c="Periodo"/>}<Inp val={ag.periodo} set={v=>updAggio(voce,i,"periodo",v)} type="text" ph="es. 01/09 - 07/09"/></div>
-                          <button onClick={()=>delAggio(voce,i)} style={{background:"#111",color:"var(--cp-text4)",border:"1px solid #1e293b",borderRadius:6,padding:"9px 10px",fontSize:11,cursor:"pointer",fontFamily:"inherit",flexShrink:0}}>✕</button>
+                          <button onClick={()=>delAggio(voce,i)} style={{background:"#111",color:"var(--cp-text4)",border:"1px solid #1e293b",borderRadius:6,padding:"9px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",flexShrink:0}}>✕</button>
                         </div>
                       ))}
-                      <button onClick={()=>addAggio(voce)} style={{background:"transparent",color:gruppo.accent,border:`1px dashed ${gruppo.accent}44`,borderRadius:7,padding:"5px 12px",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ accredito</button>
+                      <button onClick={()=>addAggio(voce)} style={{background:"transparent",color:gruppo.accent,border:`1px dashed ${gruppo.accent}44`,borderRadius:7,padding:"5px 12px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ accredito</button>
                     </div>
                   ))}
                 </Block>
@@ -2487,8 +2576,8 @@ export default function App() {
               {/* LISTA DIPENDENTI */}
               {selDip===null&&<>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-                  <div style={{fontSize:12,color:"var(--cp-text4)"}}>{MONTHS[month]} {year}</div>
-                  <button onClick={addDipendente} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Dipendente</button>
+                  <div style={{fontSize:13,color:"var(--cp-text4)"}}>{MONTHS[month]} {year}</div>
+                  <button onClick={addDipendente} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Dipendente</button>
                 </div>
 
                 {(personale.dipendenti||[]).length===0&&(
@@ -2506,15 +2595,15 @@ export default function App() {
                           {hasProm&&<span style={{color:"#f97316",marginRight:6}}>⚠️</span>}
                           {dip.nome||`Dipendente #${i+1}`}
                         </div>
-                        <div style={{fontSize:11,color:"var(--cp-text3)"}}>
+                        <div style={{fontSize:12.5,color:"var(--cp-text3)"}}>
                           Stipendio: {dip.stipendio?`€${dip.stipendio}`:"—"} · Ore: {dip.ore_mensili||"—"}h/mese
                         </div>
-                        <div style={{fontSize:11,color:"var(--cp-text3)",marginTop:2}}>
+                        <div style={{fontSize:12.5,color:"var(--cp-text3)",marginTop:2}}>
                           Ore lavorate: <b style={{color:"#4ade80"}}>{mens.ore.toFixed(1)}h</b> · Da pagare: <b style={{color:"#60a5fa"}}>{eur(mens.totale)}</b>
                         </div>
-                        {dip.data_pagamento&&<div style={{fontSize:11,color:"#f97316",marginTop:2}}>Pagamento: {dip.data_pagamento}</div>}
+                        {dip.data_pagamento&&<div style={{fontSize:12.5,color:"#f97316",marginTop:2}}>Pagamento: {dip.data_pagamento}</div>}
                       </div>
-                      <div style={{fontSize:20,color:"#334155"}}>›</div>
+                      <div style={{fontSize:20,color:"var(--cp-text4)"}}>›</div>
                     </div>
                   );
                 })}
@@ -2532,10 +2621,10 @@ export default function App() {
                     <button onClick={()=>setSelDip(null)} style={{background:"var(--cp-border)",color:"var(--cp-text)",border:"none",borderRadius:8,padding:"8px 14px",fontSize:14,cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>← Torna</button>
                     <div>
                       <div style={{fontSize:15,fontWeight:800,color:"var(--cp-text)"}}>{dip.nome||`Dipendente #${selDip+1}`}</div>
-                      <div style={{fontSize:10,color:"var(--cp-text3)"}}>Tariffa: {eur(tariffa)}/ora</div>
+                      <div style={{fontSize:11.5,color:"var(--cp-text3)"}}>Tariffa: {eur(tariffa)}/ora</div>
                     </div>
                     <button onClick={()=>setConfirmDelDip(selDip)}
-                      style={{marginLeft:"auto",background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"5px 10px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>✕ Rimuovi</button>
+                      style={{marginLeft:"auto",background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"5px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕ Rimuovi</button>
                   </div>
 
                   {/* Modal conferma cancellazione */}
@@ -2544,7 +2633,7 @@ export default function App() {
                       <div style={{fontSize:13,color:"#f87171",fontWeight:700,marginBottom:8}}>
                         ⚠️ Rimuovere {dip.nome||`Dipendente #${selDip+1}`}?
                       </div>
-                      <div style={{fontSize:11,color:"var(--cp-text2)",marginBottom:14}}>
+                      <div style={{fontSize:12.5,color:"var(--cp-text2)",marginBottom:14}}>
                         Verranno rimossi anche i dati contrattuali e il PIN. Le presenze salvate rimarranno nei dati storici.
                       </div>
                       <div style={{display:"flex",gap:8}}>
@@ -2566,7 +2655,7 @@ export default function App() {
 
                   {/* PIN DIPENDENTE */}
                   <Block title="Accesso Dipendente" accent="#60a5fa">
-                    <div style={{fontSize:11,color:"var(--cp-text3)",marginBottom:10}}>
+                    <div style={{fontSize:12.5,color:"var(--cp-text3)",marginBottom:10}}>
                       {hasDipIdxPIN(dipId(dip,selDip))
                         ? `PIN attivo — ${dip.nome||"questo dipendente"} può accedere all'area presenze.`
                         : `Nessun PIN — ${dip.nome||"questo dipendente"} non può ancora accedere.`}
@@ -2574,29 +2663,29 @@ export default function App() {
                     <div style={{display:"flex",gap:8}}>
                       <button onClick={()=>{ setPinModeTarget(dipId(dip,selDip)); setPinMode("setup_dip_idx"); }}
                         style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",
-                          borderRadius:8,padding:10,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                          borderRadius:8,padding:10,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                         {hasDipIdxPIN(dipId(dip,selDip)) ? "🔄 Cambia PIN" : "🔒 Imposta PIN"}
                       </button>
                       {hasDipIdxPIN(dipId(dip,selDip))&&(
                         <button onClick={()=>setConfirmRemPinDip(selDip)}
                           style={{flex:1,background:"#1a0a0a",color:"#f87171",border:"1px solid #7f1d1d",
-                            borderRadius:8,padding:10,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                            borderRadius:8,padding:10,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                           ✕ Rimuovi PIN
                         </button>
                       )}
                     </div>
                     {confirmRemPinDip===selDip&&(
                       <div style={{background:"#1a0505",border:"1px solid #7f1d1d",borderRadius:10,padding:12,marginTop:10}}>
-                        <div style={{fontSize:12,color:"#f87171",marginBottom:10}}>Rimuovere il PIN di {dip.nome}? Non potrà più accedere.</div>
+                        <div style={{fontSize:13,color:"#f87171",marginBottom:10}}>Rimuovere il PIN di {dip.nome}? Non potrà più accedere.</div>
                         <div style={{display:"flex",gap:8}}>
                           <button onClick={()=>{ removeDipIdxPIN(dipId(dip,selDip)); setConfirmRemPinDip(null); }}
-                            style={{flex:1,background:"#7f1d1d",color:"#fca5a5",border:"none",borderRadius:7,padding:9,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sì, rimuovi</button>
+                            style={{flex:1,background:"#7f1d1d",color:"#fca5a5",border:"none",borderRadius:7,padding:9,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sì, rimuovi</button>
                           <button onClick={()=>setConfirmRemPinDip(null)}
-                            style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>Annulla</button>
+                            style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Annulla</button>
                         </div>
                       </div>
                     )}
-                    <div style={{fontSize:10,color:"#334155",marginTop:8}}>
+                    <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:8}}>
                       Il PIN è a 6 cifre. Se lo dimentica, reimpostalo da qui.
                     </div>
                   </Block>
@@ -2622,12 +2711,12 @@ export default function App() {
                       }
                     </Row>
                     {(dip.ruolo||"bar")==="bar"&&n(dip.ore_mensili)>0&&(
-                      <div style={{fontSize:11,color:"var(--cp-text3)",marginBottom:8}}>
+                      <div style={{fontSize:12.5,color:"var(--cp-text3)",marginBottom:8}}>
                         Compenso orario: <b style={{color:"#60a5fa"}}>{eur(n(dip.stipendio)/n(dip.ore_mensili))}/ora</b>
                       </div>
                     )}
                     {(dip.ruolo||"bar")==="risto"&&n(dip.turni_mensili)>0&&(
-                      <div style={{fontSize:11,color:"var(--cp-text3)",marginBottom:8}}>
+                      <div style={{fontSize:12.5,color:"var(--cp-text3)",marginBottom:8}}>
                         Compenso turno: <b style={{color:"#60a5fa"}}>{eur(n(dip.stipendio)/n(dip.turni_mensili))}/turno</b>
                       </div>
                     )}
@@ -2645,11 +2734,11 @@ export default function App() {
                     </>) : (<>
                       <RRow label={`Turni raggiunti`} val={`${mens.turni} / ${mens.turniTot}`} color="#4ade80"/>
                       <div style={{background:"var(--cp-bg4)",borderRadius:8,padding:"6px 10px",margin:"6px 0"}}>
-                        <div style={{fontSize:10,color:"var(--cp-text3)",marginBottom:4}}>PROGRESSO TURNI</div>
+                        <div style={{fontSize:11.5,color:"var(--cp-text3)",marginBottom:4}}>PROGRESSO TURNI</div>
                         <div style={{background:"var(--cp-border)",borderRadius:4,height:8,overflow:"hidden"}}>
                           <div style={{height:"100%",width:`${mens.turniTot>0?Math.min(100,(mens.turni/mens.turniTot)*100):0}%`,background:"#4ade80",borderRadius:4}}/>
                         </div>
-                        <div style={{fontSize:10,color:"#4ade80",marginTop:3,textAlign:"right"}}>{mens.turniTot>0?Math.round((mens.turni/mens.turniTot)*100):0}%</div>
+                        <div style={{fontSize:11.5,color:"#4ade80",marginTop:3,textAlign:"right"}}>{mens.turniTot>0?Math.round((mens.turni/mens.turniTot)*100):0}%</div>
                       </div>
                       <RRow label="Compenso turno" val={eur(mens.compensoUnitario)+"/turno"} color="#60a5fa"/>
                       <RRow label="Paga raggiunta" val={eur(mens.paga)} color="#4ade80"/>
@@ -2686,12 +2775,12 @@ export default function App() {
                           border:"1px solid var(--cp-border)",borderLeftWidth:3,
                           borderLeftColor:isToday2?"#60a5fa":TIPO_COLOR[p.tipo]||"var(--cp-border)"}}>
                           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-                            <span style={{fontSize:12,fontWeight:800,color:isToday2?"#60a5fa":"var(--cp-text)"}}>
+                            <span style={{fontSize:13,fontWeight:800,color:isToday2?"#60a5fa":"var(--cp-text)"}}>
                               {wd} {d}{isToday2?" 📍 OGGI":""}
                             </span>
                             {!isRisto&&(
                               <select value={p.tipo||"lavoro"} onChange={e=>updPresenza(selDip,d,"tipo",e.target.value)}
-                                style={{background:"var(--cp-bg3)",color:TIPO_COLOR[p.tipo||"lavoro"],border:"1px solid var(--cp-border)",padding:"5px 8px",borderRadius:6,fontSize:11,fontFamily:"inherit",fontWeight:700}}>
+                                style={{background:"var(--cp-bg3)",color:TIPO_COLOR[p.tipo||"lavoro"],border:"1px solid var(--cp-border)",padding:"5px 8px",borderRadius:6,fontSize:12.5,fontFamily:"inherit",fontWeight:700}}>
                                 {["lavoro","malattia","permesso","assenza","ferie"].map(t=><option key={t} value={t}>{TIPO_IT[t]}</option>)}
                               </select>
                             )}
@@ -2741,8 +2830,8 @@ export default function App() {
 
             {tab==="pagamenti"&&<>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-                <div style={{fontSize:12,color:"var(--cp-text2)"}}>Scadenze e pagamenti pianificati</div>
-                <button onClick={addPagamento} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Aggiungi</button>
+                <div style={{fontSize:13,color:"var(--cp-text2)"}}>Scadenze e pagamenti pianificati</div>
+                <button onClick={addPagamento} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Aggiungi</button>
               </div>
 
               {pagamenti.length===0&&(
@@ -2757,10 +2846,10 @@ export default function App() {
                 return (
                   <div key={i} style={{background:"var(--cp-bg3)",borderRadius:12,borderLeft:`4px solid ${borderColor}`,padding:14,marginBottom:10}}>
                     <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
-                      <span style={{fontSize:10,fontWeight:800,letterSpacing:1,color:borderColor}}>
+                      <span style={{fontSize:11.5,fontWeight:800,letterSpacing:1,color:borderColor}}>
                         {pag.pagato ? "✅ PAGATO" : scaduto ? "🔴 SCADUTO" : inScadenza ? "🟠 IN SCADENZA" : "⏳ PIANIFICATO"}
                       </span>
-                      <button onClick={()=>delPagamento(i)} style={{background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"3px 10px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
+                      <button onClick={()=>delPagamento(i)} style={{background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"3px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
                     </div>
                     <Row>
                       <div style={{flex:"2 1 160px"}}><Lbl c="Motivo / Descrizione"/><Inp val={pag.motivo} set={v=>updPagamento(i,"motivo",v)} type="text" ph="es. Affitto, Fornitore X..."/></div>
@@ -2770,7 +2859,7 @@ export default function App() {
                       <Fld label="Data scadenza (gg/mm/aaaa)" val={pag.data_scadenza} set={v=>updPagamento(i,"data_scadenza",v)} type="text" flex="2 1 160px"/>
                       {diff !== null && !pag.pagato && (
                         <div style={{flex:"1 1 100px",display:"flex",alignItems:"flex-end",paddingBottom:10}}>
-                          <span style={{fontSize:12,fontWeight:700,color:scaduto?"#f87171":inScadenza?"#f97316":"var(--cp-text3)"}}>
+                          <span style={{fontSize:13,fontWeight:700,color:scaduto?"#f87171":inScadenza?"#f97316":"var(--cp-text3)"}}>
                             {scaduto ? `Scaduto ${Math.abs(diff)}gg fa` : diff===0 ? "Oggi!" : `Tra ${diff} giorni`}
                           </span>
                         </div>
@@ -2806,7 +2895,7 @@ export default function App() {
                 for(let d=1;d<=mDays;d++){
                   const dd=all[dk(year,m,d)];
                   if(!dd) continue;
-                  const hasReal = n(dd.bar)||n(dd.risto)||n(dd.tab_venduto)||n(dd.art_tabacchi)||n(dd.gratta_venduto)||n(dd.lotto_venduto)||n(dd.slot_raccolto)||n(dd.dist_prelievo);
+                  const hasReal = isRealDay(dd);
                   if(!hasReal) continue;
                   hasAny=true;
                   const c=calcDay(dd);
@@ -2829,7 +2918,7 @@ export default function App() {
               const maxMov  = Math.max(...annualData.map(r=>Math.abs(r.movM)), 1);
 
               return (<>
-                <div style={{fontSize:11,color:"var(--cp-text4)",marginBottom:14,letterSpacing:1}}>ANNO {year}</div>
+                <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:14,letterSpacing:1}}>ANNO {year}</div>
 
                 {/* KPI annuali */}
                 <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:20}}>
@@ -2847,8 +2936,8 @@ export default function App() {
                   {annualData.map(r=>{
                     if(!r.hasAny) return (
                       <div key={r.m} style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                        <div style={{width:32,fontSize:10,color:"#334155",fontWeight:700,flexShrink:0}}>{r.mName.slice(0,3)}</div>
-                        <div style={{fontSize:10,color:"var(--cp-border)"}}>—</div>
+                        <div style={{width:32,fontSize:11.5,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{r.mName.slice(0,3)}</div>
+                        <div style={{fontSize:11.5,color:"var(--cp-border)"}}>—</div>
                       </div>
                     );
                     const pct = Math.abs(r.guadConAggi)/maxGuad*100;
@@ -2856,8 +2945,8 @@ export default function App() {
                     return (
                       <div key={r.m} style={{marginBottom:8}}>
                         <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
-                          <span style={{fontSize:10,color:"var(--cp-text2)",fontWeight:700}}>{r.mName.slice(0,3).toUpperCase()}</span>
-                          <span style={{fontSize:11,fontWeight:800,color:pos?"#a78bfa":"#f87171"}}>{eur(r.guadConAggi)}</span>
+                          <span style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:700}}>{r.mName.slice(0,3).toUpperCase()}</span>
+                          <span style={{fontSize:12.5,fontWeight:800,color:pos?"#a78bfa":"#f87171"}}>{eur(r.guadConAggi)}</span>
                         </div>
                         <div style={{background:"var(--cp-bg4)",borderRadius:4,height:10,overflow:"hidden"}}>
                           <div style={{height:"100%",width:`${pct}%`,background:pos?"linear-gradient(90deg,#7c3aed,#a78bfa)":"#f87171",borderRadius:4,transition:"width 0.3s"}}/>
@@ -2872,16 +2961,16 @@ export default function App() {
                   {annualData.map(r=>{
                     if(!r.hasAny) return (
                       <div key={r.m} style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                        <div style={{width:32,fontSize:10,color:"#334155",fontWeight:700,flexShrink:0}}>{r.mName.slice(0,3)}</div>
-                        <div style={{fontSize:10,color:"var(--cp-border)"}}>—</div>
+                        <div style={{width:32,fontSize:11.5,color:"var(--cp-text4)",fontWeight:700,flexShrink:0}}>{r.mName.slice(0,3)}</div>
+                        <div style={{fontSize:11.5,color:"var(--cp-border)"}}>—</div>
                       </div>
                     );
                     const pct = Math.abs(r.movM)/maxMov*100;
                     return (
                       <div key={r.m} style={{marginBottom:8}}>
                         <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
-                          <span style={{fontSize:10,color:"var(--cp-text2)",fontWeight:700}}>{r.mName.slice(0,3).toUpperCase()}</span>
-                          <span style={{fontSize:11,fontWeight:800,color:"#4ade80"}}>{eur(r.movM)}</span>
+                          <span style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:700}}>{r.mName.slice(0,3).toUpperCase()}</span>
+                          <span style={{fontSize:12.5,fontWeight:800,color:"#4ade80"}}>{eur(r.movM)}</span>
                         </div>
                         <div style={{background:"var(--cp-bg4)",borderRadius:4,height:10,overflow:"hidden"}}>
                           <div style={{height:"100%",width:`${pct}%`,background:"linear-gradient(90deg,#166534,#4ade80)",borderRadius:4,transition:"width 0.3s"}}/>
@@ -2895,7 +2984,7 @@ export default function App() {
                 <Block title="Dettaglio Mese per Mese" accent="#60a5fa">
                   {/* header */}
                   <div style={{display:"grid",gridTemplateColumns:"60px 1fr 1fr 1fr",gap:4,marginBottom:8,
-                    fontSize:9,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1}}>
+                    fontSize:10.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1}}>
                     <span>MESE</span><span style={{textAlign:"right"}}>MOVIMENTO</span>
                     <span style={{textAlign:"right"}}>GUAD.+AGGI</span><span style={{textAlign:"right"}}>VERSATO</span>
                   </div>
@@ -2905,15 +2994,15 @@ export default function App() {
                       style={{display:"grid",gridTemplateColumns:"60px 1fr 1fr 1fr",gap:4,
                         padding:"8px 0",borderBottom:"1px solid #080e1c",cursor:"pointer",
                         opacity:r.hasAny?1:0.3}}>
-                      <span style={{fontSize:11,fontWeight:800,color: month===r.m?"#60a5fa":"var(--cp-text2)"}}>{r.mName.slice(0,3)}</span>
-                      <span style={{fontSize:11,color:"#4ade80",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.hasAny?eur(r.movM):"—"}</span>
-                      <span style={{fontSize:11,fontWeight:700,color:r.guadConAggi>=0?"#a78bfa":"#f87171",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.hasAny?eur(r.guadConAggi):"—"}</span>
-                      <span style={{fontSize:11,color:"#f87171",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.totVers>0?eur(r.totVers):"—"}</span>
+                      <span style={{fontSize:12.5,fontWeight:800,color: month===r.m?"#60a5fa":"var(--cp-text2)"}}>{r.mName.slice(0,3)}</span>
+                      <span style={{fontSize:12.5,color:"#4ade80",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.hasAny?eur(r.movM):"—"}</span>
+                      <span style={{fontSize:12.5,fontWeight:700,color:r.guadConAggi>=0?"#a78bfa":"#f87171",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.hasAny?eur(r.guadConAggi):"—"}</span>
+                      <span style={{fontSize:12.5,color:"#f87171",textAlign:"right",fontVariantNumeric:"tabular-nums"}}>{r.totVers>0?eur(r.totVers):"—"}</span>
                     </div>
                   ))}
                   {/* riga totale */}
                   <div style={{display:"grid",gridTemplateColumns:"60px 1fr 1fr 1fr",gap:4,
-                    padding:"10px 0",fontSize:12,fontWeight:800,marginTop:4}}>
+                    padding:"10px 0",fontSize:13,fontWeight:800,marginTop:4}}>
                     <span style={{color:"var(--cp-text)"}}>TOTALE</span>
                     <span style={{color:"#4ade80",textAlign:"right"}}>{eur(totAnno.movM)}</span>
                     <span style={{color:totAnno.guadConAggi>=0?"#a78bfa":"#f87171",textAlign:"right"}}>{eur(totAnno.guadConAggi)}</span>
@@ -2931,7 +3020,7 @@ export default function App() {
                   for(let d=1;d<=mDays2;d++){
                     const dd=all[dk(prevYear2,month,d)];
                     if(!dd) continue;
-                    const hasReal=n(dd.bar)||n(dd.risto)||n(dd.tab_venduto)||n(dd.art_tabacchi)||n(dd.gratta_venduto)||n(dd.lotto_venduto)||n(dd.slot_raccolto)||n(dd.dist_prelievo);
+                    const hasReal=isRealDay(dd);
                     if(!hasReal) continue;
                     hasAnyPrev=true;
                     const c=calcDay(dd);
@@ -2959,7 +3048,7 @@ export default function App() {
 
             {/* ── RIEPILOGO ── */}
             {tab==="riepilogo"&&<>
-              <div style={{fontSize:11,color:"var(--cp-text4)",marginBottom:14,letterSpacing:1}}>GIORNO {day} — {MONTHS[month].toUpperCase()} {year}</div>
+              <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:14,letterSpacing:1}}>GIORNO {day} — {MONTHS[month].toUpperCase()} {year}</div>
               <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:16}}>
                 <Stat label="Movimento oggi" val={eur(calc.movimento)} accent="#4ade80" big/>
                 <Stat label="Guadagno oggi" val={eur(calc.guadagno)} accent={calc.guadagno>=0?"#60a5fa":"#f87171"} big/>
@@ -2992,6 +3081,7 @@ export default function App() {
                 {[
                   ["Scommesse", n(today.toto), "#34d399"],
                   ["Virtual", n(today.virtual), "#60a5fa"],
+                  ["Lotteria Natale", n(today.lotteria), "#f472b6"],
                   ["LIS", n(today.lis), "#c084fc"],
                   ["SISAL", n(today.sisal), "#c084fc"],
                   ["Valori Bollati", n(today.valori), "#c084fc"],
@@ -3011,8 +3101,8 @@ export default function App() {
               </Block>
 
               <Block title="Dettaglio Guadagno" accent="#60a5fa">
-                <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:8}}>
-                  Giochi, Servizi e Distributore confluiscono solo nel movimento — il guadagno è coperto dagli Aggi
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:8}}>
+                  Giochi (anche Lotteria Natale), Servizi e Distributore confluiscono solo nel movimento — il guadagno è coperto dagli Aggi
                 </div>
                 {[
                   ["Bar+Risto (incl. POS)", n(today.bar)+n(today.risto), "#4ade80"],
@@ -3037,12 +3127,12 @@ export default function App() {
                   return (<>
                     <div style={{height:8}}/>
                     {(contMerce>0||contFisso>0)&&<>
-                      <div style={{fontSize:10,color:"#f87171",fontWeight:700,margin:"4px 0 4px"}}>💵 CONTANTI</div>
+                      <div style={{fontSize:11.5,color:"#f87171",fontWeight:700,margin:"4px 0 4px"}}>💵 CONTANTI</div>
                       {contMerce>0&&<RRow label="🛒 Merce" val={eur(contMerce)} color="var(--cp-text2)"/>}
                       {contFisso>0&&<RRow label="🏢 Costi fissi" val={eur(contFisso)} color="var(--cp-text2)"/>}
                     </>}
                     {(eleMerce>0||eleFisso>0)&&<>
-                      <div style={{fontSize:10,color:"#fb923c",fontWeight:700,margin:"8px 0 4px"}}>💳 ELETTRONICO</div>
+                      <div style={{fontSize:11.5,color:"#fb923c",fontWeight:700,margin:"8px 0 4px"}}>💳 ELETTRONICO</div>
                       {eleMerce>0&&<RRow label="🛒 Merce" val={eur(eleMerce)} color="var(--cp-text2)"/>}
                       {eleFisso>0&&<RRow label="🏢 Costi fissi" val={eur(eleFisso)} color="var(--cp-text2)"/>}
                     </>}
@@ -3053,7 +3143,7 @@ export default function App() {
               {/* POS Distributore — solo annotazione */}
               {n(today.dist_slot_pos)>0&&(
                 <Block title="POS Distributore" accent="var(--cp-text4)">
-                  <div style={{fontSize:10,color:"var(--cp-text4)",marginBottom:6}}>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)",marginBottom:6}}>
                     📝 Solo annotazione — non influisce su movimento né guadagno
                   </div>
                   <RRow label="POS Distributore" val={eur(n(today.dist_slot_pos))} color="var(--cp-text3)"/>
@@ -3080,25 +3170,25 @@ export default function App() {
 
               {/* PIN MANAGEMENT */}
               <div style={{background:"var(--cp-bg3)",borderRadius:10,padding:12,marginTop:8,border:"1px solid #1e293b"}}>
-                <div style={{fontSize:10,color:"#fbbf24",fontWeight:800,letterSpacing:1,marginBottom:10}}>🔐 SICUREZZA PIN</div>
+                <div style={{fontSize:11.5,color:"#fbbf24",fontWeight:800,letterSpacing:1,marginBottom:10}}>🔐 SICUREZZA PIN</div>
 
                 {/* PIN ADMIN */}
                 <div style={{marginBottom:8}}>
-                  <div style={{fontSize:11,color:"var(--cp-text2)",marginBottom:6}}>
+                  <div style={{fontSize:12.5,color:"var(--cp-text2)",marginBottom:6}}>
                     👔 PIN Admin (6 cifre) — {hasAdminPIN() ? "✅ attivo" : "❌ non impostato"}
                   </div>
                   <div style={{display:"flex",gap:8}}>
                     {!hasAdminPIN() ? (
-                      <button onClick={()=>setPinMode("setup_admin")} style={{flex:1,background:"#1a1400",color:"#fbbf24",border:"1px solid #713f12",borderRadius:8,padding:10,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                      <button onClick={()=>setPinMode("setup_admin")} style={{flex:1,background:"#1a1400",color:"#fbbf24",border:"1px solid #713f12",borderRadius:8,padding:10,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                         🔒 Imposta PIN Admin
                       </button>
                     ) : (
                       <>
-                        <button onClick={()=>setPinMode("change_admin")} style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:10,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                        <button onClick={()=>setPinMode("change_admin")} style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:10,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                           🔄 Cambia
                         </button>
                         <button onClick={()=>setConfirmRemAdminPIN(true)}
-                          style={{flex:1,background:"#1a0a0a",color:"#f87171",border:"1px solid #7f1d1d",borderRadius:8,padding:10,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                          style={{flex:1,background:"#1a0a0a",color:"#f87171",border:"1px solid #7f1d1d",borderRadius:8,padding:10,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                           ✕ Rimuovi
                         </button>
                       </>
@@ -3106,40 +3196,40 @@ export default function App() {
                   </div>
                   {confirmRemAdminPIN&&(
                     <div style={{background:"#1a0505",border:"1px solid #7f1d1d",borderRadius:10,padding:12,marginTop:10}}>
-                      <div style={{fontSize:12,color:"#f87171",marginBottom:10}}>Rimuovere il PIN admin? L'app non sarà più protetta.</div>
+                      <div style={{fontSize:13,color:"#f87171",marginBottom:10}}>Rimuovere il PIN admin? L'app non sarà più protetta.</div>
                       <div style={{display:"flex",gap:8}}>
                         <button onClick={()=>{ removeAdminPIN(); setCurrentRole("admin"); setConfirmRemAdminPIN(false); }}
-                          style={{flex:1,background:"#7f1d1d",color:"#fca5a5",border:"none",borderRadius:7,padding:9,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sì, rimuovi</button>
+                          style={{flex:1,background:"#7f1d1d",color:"#fca5a5",border:"none",borderRadius:7,padding:9,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sì, rimuovi</button>
                         <button onClick={()=>setConfirmRemAdminPIN(false)}
-                          style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>Annulla</button>
+                          style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Annulla</button>
                       </div>
                     </div>
                   )}
                 </div>
-                <div style={{fontSize:10,color:"#334155",marginTop:6}}>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:6}}>
                   I PIN dipendenti si impostano nella scheda di ogni dipendente (tab Personale).
                 </div>
 
                 {/* TIMEOUT INATTIVITÀ */}
                 {hasAdminPIN()&&<div style={{borderTop:"1px solid #1e293b",paddingTop:12,marginTop:12}}>
-                  <div style={{fontSize:10,color:"#a78bfa",fontWeight:800,letterSpacing:1,marginBottom:10}}>⏱ BLOCCO AUTOMATICO</div>
+                  <div style={{fontSize:11.5,color:"#a78bfa",fontWeight:800,letterSpacing:1,marginBottom:10}}>⏱ BLOCCO AUTOMATICO</div>
                   <div style={{display:"flex",flexDirection:"column",gap:10}}>
                     {[
                       {role:"admin", label:"👔 Admin", opts:[5,10,15,30,60]},
                       {role:"dipendente", label:"👤 Dipendente", opts:[5,10,15,30]},
                     ].map(({role,label,opts})=>(
                       <div key={role} style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                        <span style={{fontSize:12,color:"var(--cp-text2)"}}>{label}</span>
+                        <span style={{fontSize:13,color:"var(--cp-text2)"}}>{label}</span>
                         <select value={inactivityCfg[role]||30}
                           onChange={e=>saveInactivityCfg({...inactivityCfg,[role]:+e.target.value})}
                           style={{background:"var(--cp-bg4)",color:"#a78bfa",border:"1px solid #4c1d95",
-                            borderRadius:7,padding:"6px 10px",fontSize:12,fontFamily:"inherit",cursor:"pointer"}}>
+                            borderRadius:7,padding:"6px 10px",fontSize:13,fontFamily:"inherit",cursor:"pointer"}}>
                           {opts.map(m=><option key={m} value={m}>{m} min</option>)}
                         </select>
                       </div>
                     ))}
                   </div>
-                  <div style={{fontSize:10,color:"#334155",marginTop:8}}>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:8}}>
                     L'app si blocca automaticamente dopo il tempo di inattività selezionato. I dati non vengono mai cancellati.
                   </div>
                 </div>}
@@ -3165,36 +3255,36 @@ export default function App() {
 
               {/* GOOGLE DRIVE SYNC */}
               <div style={{background:"var(--cp-bg3)",borderRadius:10,padding:12,marginTop:8,border:"1px solid #1e3a5f"}}>
-                <div style={{fontSize:10,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:10}}>☁️ SYNC GOOGLE DRIVE</div>
+                <div style={{fontSize:11.5,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:10}}>☁️ SYNC GOOGLE DRIVE</div>
                 <div style={{display:"flex",gap:8}}>
                   <button onClick={handleDriveSave} disabled={driveStatus==="syncing"}
-                    style={{flex:1,background:"var(--cp-bg2)",color:"#4ade80",border:"1px solid #166534",borderRadius:8,padding:11,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                    style={{flex:1,background:"var(--cp-bg2)",color:"#4ade80",border:"1px solid #166534",borderRadius:8,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                     {driveStatus==="syncing"?"⏳ Salvataggio...":driveStatus==="ok"?"✅ Salvato!":driveStatus==="error"?"❌ Errore":"☁️ Salva su Drive"}
                   </button>
                   <button onClick={handleDriveLoad} disabled={driveStatus==="syncing"||driveStatus==="confirm_load"}
-                    style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:11,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                    style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                     {driveStatus==="syncing"?"⏳ Caricamento...":driveStatus==="nobackup"?"❌ Nessun backup":"📥 Carica da Drive"}
                   </button>
                 </div>
                 {/* Conferma caricamento Drive — inline, funziona su mobile */}
                 {driveStatus==="confirm_load"&&(
                   <div style={{background:"var(--cp-bg2)",border:"1px solid #f97316",borderRadius:10,padding:12,marginTop:10}}>
-                    <div style={{fontSize:12,color:"#f97316",marginBottom:10,fontWeight:700}}>
+                    <div style={{fontSize:13,color:"#f97316",marginBottom:10,fontWeight:700}}>
                       ⚠️ I dati locali verranno sostituiti con quelli del Drive. Continuare?
                     </div>
                     <div style={{display:"flex",gap:8}}>
                       <button onClick={handleDriveLoadConfirmed}
-                        style={{flex:1,background:"var(--cp-border2)",color:"#60a5fa",border:"none",borderRadius:7,padding:9,fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                        style={{flex:1,background:"var(--cp-border2)",color:"#60a5fa",border:"none",borderRadius:7,padding:9,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                         Sì, carica
                       </button>
                       <button onClick={()=>setDriveStatus("")}
-                        style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>
+                        style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>
                         Annulla
                       </button>
                     </div>
                   </div>
                 )}
-                <div style={{fontSize:10,color:"var(--cp-text4)",marginTop:8}}>La prima volta ti chiederà di autorizzare con Google</div>
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:8}}>La prima volta ti chiederà di autorizzare con Google</div>
               </div>
 
               <label style={{display:"block",width:"100%",background:"var(--cp-bg3)",color:"#a78bfa",border:"1px solid #3b0764",borderRadius:10,padding:13,fontSize:13,cursor:"pointer",fontFamily:"inherit",marginTop:8,textAlign:"center",boxSizing:"border-box"}}>
@@ -3246,7 +3336,7 @@ export default function App() {
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
                 <div>
                   <div style={{fontSize:13,fontWeight:800,color:"#fbbf24",letterSpacing:1}}>📝 NOTA RAPIDA</div>
-                  <div style={{fontSize:10,color:"var(--cp-text4)",marginTop:2}}>
+                  <div style={{fontSize:11.5,color:"var(--cp-text4)",marginTop:2}}>
                     {String(day).padStart(2,"0")}/{String(month+1).padStart(2,"0")}/{year}
                   </div>
                 </div>
@@ -3266,7 +3356,7 @@ export default function App() {
               {today.nota_rapida&&(
                 <button onClick={()=>{upd("nota_rapida","");}}
                   style={{marginTop:8,background:"transparent",color:"var(--cp-text4)",border:"none",
-                    fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>
+                    fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>
                   🗑 Cancella nota
                 </button>
               )}
@@ -3277,13 +3367,13 @@ export default function App() {
 
       {/* Footer copyright */}
       <div style={{textAlign:"center",padding:"24px 16px 32px",borderTop:"1px solid var(--cp-border)",marginTop:8}}>
-        <div style={{fontSize:10,color:"var(--cp-text4)",letterSpacing:0.5,lineHeight:1.8}}>
+        <div style={{fontSize:11.5,color:"var(--cp-text4)",letterSpacing:0.5,lineHeight:1.8}}>
           © 2026 Leonardo Liu
         </div>
-        <div style={{fontSize:9,color:"var(--cp-text4)",opacity:0.6,marginTop:2,letterSpacing:0.5}}>
+        <div style={{fontSize:10.5,color:"var(--cp-text4)",opacity:0.6,marginTop:2,letterSpacing:0.5}}>
           Idea e proprietà intellettuale di Leonardo Liu
         </div>
-        <div style={{fontSize:9,color:"var(--cp-text4)",opacity:0.4,marginTop:1,letterSpacing:0.5}}>
+        <div style={{fontSize:10.5,color:"var(--cp-text4)",opacity:0.4,marginTop:1,letterSpacing:0.5}}>
           Sviluppato con Claude AI · Anthropic
         </div>
       </div>
