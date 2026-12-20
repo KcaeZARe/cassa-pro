@@ -770,7 +770,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
     movMensile += c.movimento; mGuadagno += c.guadagno; totSpeseEl += c.spese_ele;
   }
   const totVersati = versamenti.reduce((s,v)=>s+n(v.importo),0);
-  const totStipendi = persRows.reduce((s,r)=>s+r[7],0);
+  const totStipendi = persRows.reduce((s,r)=>s+r[4]+r[5],0); // paga + straordinari
   const riepilogoData = [
     ["RIEPILOGO", `${MONTHS[month].toUpperCase()} ${year}`],
     [],
@@ -1676,6 +1676,45 @@ export default function App() {
     return acc;
   }, {contMerce:0, contFisso:0, eleMerce:0, eleFisso:0});
 
+  // ── CONTO DEL MESE: da incassi a utile, passo per passo ──
+  const mInc = monthRows.reduce((a,x)=>{
+    if (!hasRealData(x.data)) return a;
+    a.bar += n(x.data.bar); a.risto += n(x.data.risto); a.art += n(x.data.art_tabacchi);
+    return a;
+  }, {bar:0, risto:0, art:0});
+  const mIncassi     = mInc.bar + mInc.risto + mInc.art;
+  const mSpeseMerce  = mSpeseCat.contMerce + mSpeseCat.eleMerce;
+  const mSpeseFisse  = mSpeseCat.contFisso + mSpeseCat.eleFisso;
+  const mStipendi    = (personale.dipendenti||[]).reduce((s,_,i)=>{ const c=calcMensile(i); return s + c.paga + c.straordinari; }, 0);
+  const mUtile       = mGuadagno + totAggi - mStipendi;
+
+  const ContoMese = () => (
+    <Block title={"Conto del mese — "+MONTHS[month]+" "+year} accent="#60a5fa">
+      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"0 0 2px"}}>INCASSI</div>
+      <RRow label="Bar (POS compreso)" val={eur(mInc.bar)} color="#4ade80"/>
+      {mInc.risto!==0&&<RRow label="Ristorante" val={eur(mInc.risto)} color="#4ade80"/>}
+      {mInc.art!==0&&<RRow label="Articoli tabacchi" val={eur(mInc.art)} color="#a3e635"/>}
+      <RRow label="= Totale incassi" val={eur(mIncassi)} color="#4ade80" bold/>
+
+      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>SPESE (contanti + elettroniche)</div>
+      <RRow label="− Merce" val={eur(-mSpeseMerce)} color="#f87171"/>
+      <RRow label="− Costi fissi" val={eur(-mSpeseFisse)} color="#f87171"/>
+      <RRow label="= GUADAGNO NETTO (dopo le spese)" val={eur(mGuadagno)} color={ec(mGuadagno)} bold/>
+
+      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>AGGI</div>
+      <RRow label="+ Aggi bar" val={eur(totAggiBar)} color="#fbbf24"/>
+      <RRow label="+ Aggi tabacchi" val={eur(totAggiTab)} color="#fb923c"/>
+      <RRow label="= GUADAGNO + AGGI" val={eur(mGuadagno+totAggi)} color={ec(mGuadagno+totAggi)} bold/>
+
+      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>PERSONALE</div>
+      <RRow label="− Stipendi maturati (tab Personale)" val={eur(-mStipendi)} color="#f87171"/>
+      <RRow label="= UTILE DEL MESE" val={eur(mUtile)} color={ec(mUtile)} bold/>
+      <div style={{fontSize:11.5,color:"var(--cp-text4)",margin:"6px 0 4px",lineHeight:1.35}}>
+        Giochi, Lotteria, Servizi e Distributore non sono guadagno: passano solo nel movimento di cassa. Se registri gli stipendi anche tra le Spese, verrebbero contati due volte.
+      </div>
+    </Block>
+  );
+
   // ── PIN: early returns ──
   // dipCount: cerca i dipendenti in tutti i mesi disponibili (non solo quello corrente)
   const dipCount = (() => {
@@ -1777,7 +1816,7 @@ export default function App() {
   }
 
   return (
-    <div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontWeight:500,maxWidth:700,margin:"0 auto",paddingBottom:60}}>
+    <div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontWeight:500,maxWidth:700,margin:"0 auto",paddingBottom:110}}>
 
       {/* HEADER */}
       <div style={{background:"var(--cp-header)",padding:"10px 8px 8px",position:"sticky",top:0,zIndex:20,borderBottom:"1px solid #1e293b"}}>
@@ -1863,16 +1902,18 @@ export default function App() {
       {/* ── VISTA MESE ── */}
       {view==="month"&&(
         <div style={{padding:"10px 8px"}}>
-          <div style={{fontSize:16,fontWeight:800,marginBottom:16}}>{MONTHS[month]} {year}</div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:16}}>
+          <div style={{fontSize:16,fontWeight:800,marginBottom:8}}>{MONTHS[month]} {year}</div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
             <Stat label="Mov. mese" val={eur(movMensile)} accent="#4ade80" big/>
             <Stat label="Versato" val={eur(totVersati)} accent="#f87171"/>
             <Stat label="Cassa attuale" val={eur(cassaAccumulata)} accent={cassaAccumulata>=0?"#60a5fa":"#f87171"} big/>
-            <Stat label="Guadagno mese" val={eur(mGuadagno)} accent="#a78bfa"/>
-            <Stat label="Guadagno + Aggi" val={eur(mGuadagno+totAggi)} accent={mGuadagno+totAggi>=0?"#4ade80":"#f87171"} big/>
-            <Stat label="POS Bar mese" val={eur(mPosMensile)} accent="#a78bfa"/>
             <Stat label="Spese mese" val={eur(mSpeseMensili)} accent="#f87171"/>
+            <Stat label="Guadagno netto" val={eur(mGuadagno)} accent="#a78bfa"/>
+            <Stat label="Utile del mese" val={eur(mUtile)} accent={mUtile>=0?"#4ade80":"#f87171"} big/>
+            <Stat label="POS Bar mese" val={eur(mPosMensile)} accent="#a78bfa"/>
           </div>
+
+          <ContoMese/>
 
           {/* Spese mensili per categoria */}
           {mSpeseMensili>0&&(
@@ -3150,14 +3191,7 @@ export default function App() {
                 </Block>
               )}
 
-              <Block title={"Aggi — "+MONTHS[month]+" "+year} accent="#fbbf24">
-                <RRow label="Aggi Bar" val={eur(totAggiBar)} color="#4ade80"/>
-                <RRow label="Aggi Tabacchi" val={eur(totAggiTab)} color="#fb923c"/>
-                <RRow label="Totale Aggi" val={eur(totAggi)} color="#fbbf24"/>
-                <div style={{height:8}}/>
-                <RRow label="Guadagno mese (senza aggi)" val={eur(mGuadagno)} color="#60a5fa"/>
-                <RRow label="GUADAGNO MESE + AGGI" val={eur(mGuadagno+totAggi)} color={mGuadagno+totAggi>=0?"#4ade80":"#f87171"} bold/>
-              </Block>
+              <ContoMese/>
 
               <Block title="Cassa Accumulata" accent="#a78bfa">
                 <RRow label="Residuo mese precedente" val={eur(residuoPrecedente)} color="var(--cp-text3)"/>
