@@ -661,7 +661,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
   const dayRows = Array.from({ length: days }, (_, i) => {
     const d = i + 1;
     const data = all[dk(year, month, d)] || emptyDay();
-    const c = calcDay(data);
+    const c = calcConta(data);
     const dateStr = `${String(d).padStart(2,"0")}/${String(month+1).padStart(2,"0")}/${year}`;
     return [
       d, dateStr,
@@ -766,7 +766,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
   for (let d = 1; d <= days; d++) {
     const dd = all[dk(year, month, d)];
     if (!isRealDay(dd)) continue;
-    const c = calcDay(dd);
+    const c = calcConta(dd);
     movMensile += c.movimento; mGuadagno += c.guadagno; totSpeseEl += c.spese_ele;
   }
   const totVersati = versamenti.reduce((s,v)=>s+n(v.importo),0);
@@ -814,7 +814,7 @@ const exportExcelAnno = async (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_
     for (let d=1; d<=mDays; d++) {
       const dd = all[dk(year,mi,d)];
       if (!isRealDay(dd)) continue; // come nell'app: niente giorni con solo PF precompilato
-      const c = calcDay(dd);
+      const c = calcConta(dd);
       mov+=c.movimento; guad+=c.guadagno; spTot+=c.spese_tot;
       (dd.spese||[]).forEach(s=>{
         const tipo=s.tipo==="fisso"?"fisso":"merce";
@@ -835,7 +835,7 @@ const exportExcelAnno = async (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_
       for(let d=1;d<=mDays;d++){
         const dd=all[dk(year,mi,d)];
         if(!isRealDay(dd)) continue;
-        const c=calcDay(dd);
+        const c=calcConta(dd);
         rows.push([d,n(dd.bar),n(dd.risto),c.tab_rim,c.gratta_rim,c.lotto_rim,n(dd.slot_raccolto),c.movimento,c.guadagno,c.spese_cont,c.spese_ele]);
       }
       const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -886,11 +886,23 @@ function calcDay(t) {
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
-const isRealDay = (d) => !!d && [
+const isIncassoDay = (d) => !!d && [
   "bar","risto","tab_venduto","art_tabacchi","gratta_venduto","lotto_venduto",
   "toto","virtual","lotteria","lis","sisal","valori","servizi",
   "slot_raccolto","slot_monete","dist_prelievo",
 ].some(k => n(d[k]) !== 0);
+// Giorno con almeno una spesa (contanti o elettronica)
+const hasSpese = (d) => !!d && (d.spese||[]).some(x => n(x.contante) !== 0 || n(x.elettronico) !== 0);
+// Il giorno entra nei totali se ha incassi OPPURE spese
+// (prima le spese segnate in un giorno senza incassi, es. affitto col bonifico, venivano ignorate nel mese)
+const isRealDay = (d) => isIncassoDay(d) || hasSpese(d);
+// Valori del giorno per i totali: in un giorno con sole spese contano solo le spese
+// (niente PF/monete/debiti precompilati dal giorno prima)
+const calcConta = (d) => {
+  const c = calcDay(d);
+  if (isIncassoDay(d)) return c;
+  return { ...c, movimento: -c.spese_cont, guadagno: -c.spese_cont - c.spese_ele, pos_bar: 0 };
+};
 
 // Carica SheetJS (libreria Excel) solo quando serve — prima non veniva mai caricata
 const loadXLSX = () => {
@@ -1640,7 +1652,7 @@ export default function App() {
   let residuoPrecedente = (!cfgStart || cfgStart <= curMese) ? n(cassaCfg.iniziale) : 0;
   Object.keys(all).forEach(k => {
     const md = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
-    if (md) { if (inRange(+md[1], +md[2]-1) && isRealDay(all[k])) residuoPrecedente += calcDay(all[k]).movimento; return; }
+    if (md) { if (inRange(+md[1], +md[2]-1) && isRealDay(all[k])) residuoPrecedente += calcConta(all[k]).movimento; return; }
     const mv = /^versamenti_(\d{4})_(\d{1,2})$/.exec(k);
     if (mv && inRange(+mv[1], +mv[2]) && Array.isArray(all[k]))
       residuoPrecedente -= all[k].reduce((s,v)=>s+n(v.importo),0);
@@ -1649,7 +1661,7 @@ export default function App() {
   // Somma progressiva movimenti mese corrente
   const monthRows = Array.from({length:days},(_,i)=>{
     const d = all[dk(year,month,i+1)];
-    const c = calcDay(d);
+    const c = calcConta(d);
     return {day:i+1,data:d,calc:c};
   });
   // Un giorno è "reale" solo se ha almeno un incasso principale inserito
@@ -1678,7 +1690,7 @@ export default function App() {
 
   // ── CONTO DEL MESE: da incassi a utile, passo per passo ──
   const mInc = monthRows.reduce((a,x)=>{
-    if (!hasRealData(x.data)) return a;
+    if (!isIncassoDay(x.data)) return a;
     a.bar += n(x.data.bar); a.risto += n(x.data.risto); a.art += n(x.data.art_tabacchi);
     return a;
   }, {bar:0, risto:0, art:0});
@@ -1968,7 +1980,7 @@ export default function App() {
           for (let d=1; d<=mDays; d++) {
             const dd = all[dk(year,mi,d)];
             if (hasRealData(dd)) {
-              const c=calcDay(dd); mov+=c.movimento; guad+=c.guadagno;
+              const c=calcConta(dd); mov+=c.movimento; guad+=c.guadagno;
               spCont+=c.spese_cont; spEle+=c.spese_ele;
               (dd.spese||[]).forEach(s=>{
                 const tipo = s.tipo==="fisso"?"fisso":"merce";
@@ -2939,7 +2951,7 @@ export default function App() {
                   const hasReal = isRealDay(dd);
                   if(!hasReal) continue;
                   hasAny=true;
-                  const c=calcDay(dd);
+                  const c=calcConta(dd);
                   movM+=c.movimento; guadM+=c.guadagno;
                   speseContM+=c.spese_cont; speseEleM+=c.spese_ele;
                 }
@@ -3064,7 +3076,7 @@ export default function App() {
                     const hasReal=isRealDay(dd);
                     if(!hasReal) continue;
                     hasAnyPrev=true;
-                    const c=calcDay(dd);
+                    const c=calcConta(dd);
                     movPrev+=c.movimento; guadPrev+=c.guadagno;
                   }
                   if(!hasAnyPrev) return null;
