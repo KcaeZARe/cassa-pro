@@ -594,8 +594,143 @@ const emptyDipendente = () => ({
   maggiorazione:"25", data_pagamento:"" });
 // ID dipendente: per chi esiste già senza id, la migrazione assegna id=indice (così i dati storici restano collegati)
 const dipId = (dip, idx) => dip?.id ?? String(idx);
+
+// ── ORARI ────────────────────────────────────────────────────
+// Scrivi l'orario come vuoi: "8" → 08:00, "830" → 08:30, "17.30" / "17,30" / "17 30" → 17:30, "1730" → 17:30
+const fmtOra = (t) => {
+  const s = String(t ?? "").trim().replace(/[;.,\s]+/g, ":").replace(/[^0-9:]/g, "");
+  if (!s) return "";
+  let h, m;
+  if (s.includes(":")) { const parts = s.split(":"); h = parts[0]; m = parts[1] || "0"; if (m.length === 1) m = m + "0"; }
+  else if (s.length <= 2) { h = s; m = "0"; }
+  else if (s.length === 3) { h = s.slice(0, 1); m = s.slice(1); }
+  else { h = s.slice(0, 2); m = s.slice(2, 4); }
+  const H = parseInt(h, 10), M = parseInt(m, 10);
+  if (isNaN(H) || isNaN(M) || H > 24 || M > 59) return s; // non valido: lo lascio com'è
+  return `${String(H).padStart(2, "0")}:${String(M).padStart(2, "0")}`;
+};
+const minutiOra = (t) => { const f = /^(\d{1,2}):(\d{2})$/.exec(fmtOra(t)); return f ? (+f[1]) * 60 + (+f[2]) : NaN; };
+// Ore di un turno. Se l'uscita è prima dell'entrata il turno passa la mezzanotte (es. 18:00–02:00 = 8 ore)
+const oreTurno = (e, u) => {
+  if (!e || !u) return 0;
+  const a = minutiOra(e), b = minutiOra(u);
+  if (isNaN(a) || isNaN(b)) return 0;
+  let d = b - a; if (d < 0) d += 1440;
+  return d / 60;
+};
+// Ore del giorno: ore manuali se inserite, altrimenti 1° turno + 2° turno (spezzato)
+const oreGiorno = (p) => {
+  if (!p) return 0;
+  if (n(p.ore_manuali) > 0) return n(p.ore_manuali);
+  return oreTurno(p.entrata, p.uscita) + oreTurno(p.entrata2, p.uscita2);
+};
+const isSpezzato = (p) => !!p && (p.spezzato || p.entrata2 || p.uscita2);
+const testoOrari = (p) => [
+  p.entrata ? `${p.entrata}–${p.uscita || "?"}` : "",
+  p.entrata2 ? `${p.entrata2}–${p.uscita2 || "?"}` : "",
+].filter(Boolean).join(" / ");
+
+// Paga del mese di un dipendente — unico calcolo usato da app ed Excel
+const pagaMese = (dip, idx, personale, year, month) => {
+  const vuoto = { ore:0, turni:0, turniTot:0, paga:0, straordinari:0, anticipi:0, totale:0, compensoUnitario:0 };
+  if (!dip) return vuoto;
+  const ruolo = dip.ruolo || "bar";
+  const giorni = new Date(year, month + 1, 0).getDate();
+  let ore = 0, turni = 0, strao = 0, anticipi = 0;
+  for (let d = 1; d <= giorni; d++) {
+    const key = `${dipId(dip, idx)}_${year}_${String(month + 1).padStart(2, "0")}_${String(d).padStart(2, "0")}`;
+    const p = (personale.presenze || {})[key] || {};
+    if (ruolo === "bar") { if (p.tipo === "lavoro" || !p.tipo) ore += oreGiorno(p); }
+    else { if (p.turno_pranzo) turni++; if (p.turno_cena) turni++; }
+    strao += n(p.straordinari); anticipi += n(p.anticipo);
+  }
+  if (ruolo === "bar") {
+    const tariffa = n(dip.stipendio) / (n(dip.ore_mensili) || 1);
+    const paga = ore * tariffa;
+    return { ore, turni:0, turniTot:0, paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:tariffa };
+  }
+  const compenso = n(dip.stipendio) / (n(dip.turni_mensili) || 1);
+  const paga = turni * compenso;
+  return { ore:0, turni, turniTot:n(dip.turni_mensili), paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:compenso };
+};
+
+// ── STAMPA ORARI ─────────────────────────────────────────────
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const stampaOrari = (indici, personale, year, month, MONTHS) => {
+  const dips = personale.dipendenti || [];
+  const giorni = new Date(year, month + 1, 0).getDate();
+  const nomiTipo = { lavoro:"Lavoro", malattia:"Malattia", permesso:"Permesso", assenza:"Assenza", ferie:"Ferie" };
+  const fogli = indici.map(idx => {
+    const dip = dips[idx]; if (!dip) return "";
+    const risto = (dip.ruolo || "bar") === "risto";
+    const conta = { lavoro:0, malattia:0, permesso:0, assenza:0, ferie:0 };
+    let oreTot = 0, turni = 0;
+    const righe = [];
+    for (let d = 1; d <= giorni; d++) {
+      const key = `${dipId(dip, idx)}_${year}_${String(month + 1).padStart(2, "0")}_${String(d).padStart(2, "0")}`;
+      const p = (personale.presenze || {})[key] || {};
+      const data = new Date(year, month, d);
+      const gg = data.toLocaleDateString("it-IT", { weekday:"short" });
+      const dom = data.getDay() === 0 ? ' class="dom"' : "";
+      if (risto) {
+        if (p.turno_pranzo) turni++; if (p.turno_cena) turni++;
+        righe.push(`<tr${dom}><td>${gg} ${d}</td><td class="c">${p.turno_pranzo ? "✓" : ""}</td><td class="c">${p.turno_cena ? "✓" : ""}</td><td>${escHtml(p.nota)}</td></tr>`);
+      } else {
+        const tipo = p.tipo || "lavoro";
+        const haOrario = p.entrata || p.uscita || p.entrata2 || p.uscita2 || n(p.ore_manuali) > 0;
+        const ore = tipo === "lavoro" ? oreGiorno(p) : 0;
+        if (tipo === "lavoro" && haOrario) { conta.lavoro++; oreTot += ore; }
+        else if (tipo !== "lavoro") conta[tipo] = (conta[tipo] || 0) + 1;
+        const t = tipo === "lavoro" ? "" : nomiTipo[tipo] || tipo;
+        righe.push(`<tr${dom}><td>${gg} ${d}</td>
+          <td class="c">${tipo === "lavoro" ? escHtml(p.entrata) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita) : ""}</td>
+          <td class="c">${tipo === "lavoro" ? escHtml(p.entrata2) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita2) : ""}</td>
+          <td class="r b">${ore > 0 ? ore.toFixed(2).replace(".", ",") : ""}${n(p.ore_manuali) > 0 ? "*" : ""}</td>
+          <td>${t ? `<b>${t}</b> ` : ""}${escHtml(p.nota)}</td></tr>`);
+      }
+    }
+    const intest = risto
+      ? `<tr><th>Giorno</th><th>Pranzo</th><th>Cena</th><th>Note</th></tr>`
+      : `<tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Entrata 2</th><th>Uscita 2</th><th>Ore</th><th>Tipo / Note</th></tr>`;
+    const totali = risto
+      ? `<div class="tot"><span>Turni svolti: <b>${turni}</b>${n(dip.turni_mensili) ? ` su ${n(dip.turni_mensili)}` : ""}</span></div>`
+      : `<div class="tot"><span>Ore lavorate: <b>${oreTot.toFixed(2).replace(".", ",")}</b>${n(dip.ore_mensili) ? ` su ${n(dip.ore_mensili)}` : ""}</span>
+         <span>Giorni lavorati: <b>${conta.lavoro}</b></span><span>Ferie: <b>${conta.ferie}</b></span>
+         <span>Permessi: <b>${conta.permesso}</b></span><span>Malattia: <b>${conta.malattia}</b></span><span>Assenze: <b>${conta.assenza}</b></span></div>
+         <div class="nota">* ore inserite a mano</div>`;
+    return `<section>
+      <div class="testa"><div><div class="tit">Foglio presenze — ${MONTHS[month]} ${year}</div>
+        <div class="nome">${escHtml(dip.nome || "Dipendente " + (idx + 1))}</div></div><div class="loc">La Lanterna</div></div>
+      <table>${intest}${righe.join("")}</table>${totali}
+      <div class="firme"><div>Firma dipendente</div><div>Firma titolare</div></div></section>`;
+  }).join("");
+  const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presenze ${MONTHS[month]} ${year}</title><style>
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; } body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #111; margin: 0; padding: 10px; }
+section { page-break-after: always; } section:last-child { page-break-after: auto; }
+.testa { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 6px; }
+.tit { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #444; font-weight: 700; } .nome { font-size: 20px; font-weight: 800; } .loc { font-size: 12px; color: #444; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 10.5px; } th, td { border: 1px solid #999; padding: 2.5px 5px; }
+th { background: #eee; text-align: left; font-size: 10px; text-transform: uppercase; } .c { text-align: center; } .r { text-align: right; } .b { font-weight: 700; }
+tr.dom td { background: #f4f4f4; } td { white-space: nowrap; } td:last-child { white-space: normal; }
+.tot { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; } .nota { font-size: 10px; color: #666; margin-top: 3px; }
+.firme { display: flex; gap: 40px; margin-top: 34px; font-size: 11px; color: #444; } .firme div { flex: 1; border-top: 1px solid #111; padding-top: 4px; }
+.barra { margin-bottom: 10px; } .barra button { font-size: 16px; padding: 10px 18px; font-weight: 700; }
+@media print { .barra { display: none; } body { padding: 0; } }
+</style></head><body><div class="barra"><button onclick="window.print()">🖨️ Stampa / Salva PDF</button></div>${fogli}
+<script>setTimeout(function(){ window.print(); }, 400);</script></body></html>`;
+  const w = window.open("", "_blank");
+  if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
+  // finestra bloccata: scarico il foglio, si apre e si stampa dal browser
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  a.download = `Presenze ${MONTHS[month]} ${year}.html`;
+  a.click();
+};
+
 const emptyPresenza = () => ({
-  entrata:"", uscita:"", ore_manuali:"", tipo:"lavoro",
+  entrata:"", uscita:"", entrata2:"", uscita2:"", ore_manuali:"", tipo:"lavoro",
   turno_pranzo:false, turno_cena:false,
   straordinari:"", anticipo:"", nota:"" });
 // tipo: lavoro | malattia | permesso | assenza | ferie
@@ -735,27 +870,14 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
 
   // ── Foglio 5: PERSONALE ──
   const personale = all[pk(year, month)] || { dipendenti: [], presenze: {} };
-  const persHeaders = ["Dipendente","Stipendio Base","Ore Contrattuali","Ore Lavorate","Paga Ordinaria","Straordinari","Anticipi","TOTALE DA PAGARE","Data Pagamento"];
+  const persHeaders = ["Dipendente","Stipendio Base","Ore/Turni Contratto","Ore/Turni Lavorati","Paga Ordinaria","Straordinari","Anticipi","TOTALE DA PAGARE","Data Pagamento"];
   const persRows = (personale.dipendenti || []).map((dip, idx) => {
-    const tariffa = n(dip.stipendio) / (n(dip.ore_mensili) || 1);
-    let oreTot = 0, straoTot = 0, anticipiTot = 0;
-    for (let d = 1; d <= days; d++) {
-      const presKey = `${dipId(dip,idx)}_${year}_${String(month+1).padStart(2,"0")}_${String(d).padStart(2,"0")}`;
-      const p = (personale.presenze || {})[presKey] || {};
-      if (p.tipo === "lavoro" || !p.tipo) {
-        if (p.entrata && p.uscita) {
-          const norm = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
-          const [eh,em] = norm(p.entrata).split(":").map(Number);
-          const [uh,um] = norm(p.uscita).split(":").map(Number);
-          if (!isNaN(eh) && !isNaN(uh)) oreTot += Math.max(0, ((uh*60+um)-(eh*60+em))/60);
-        }
-      }
-      straoTot += n(p.straordinari);
-      anticipiTot += n(p.anticipo);
-    }
-    return [dip.nome||`Dip.#${idx+1}`, n(dip.stipendio), n(dip.ore_mensili), +oreTot.toFixed(2),
-      +(oreTot*tariffa).toFixed(2), +straoTot.toFixed(2), +anticipiTot.toFixed(2),
-      +(oreTot*tariffa+straoTot-anticipiTot).toFixed(2), dip.data_pagamento||""];
+    const c = pagaMese(dip, idx, personale, year, month);
+    const risto = (dip.ruolo || "bar") === "risto";
+    return [dip.nome||`Dip.#${idx+1}`, n(dip.stipendio), risto ? n(dip.turni_mensili) : n(dip.ore_mensili),
+      risto ? c.turni : +c.ore.toFixed(2),
+      +c.paga.toFixed(2), +c.straordinari.toFixed(2), +c.anticipi.toFixed(2),
+      +c.totale.toFixed(2), dip.data_pagamento||""];
   });
   const ws5 = XLSX.utils.aoa_to_sheet([persHeaders, ...persRows]);
   ws5["!cols"] = [18,14,16,14,14,14,10,18,16].map(wch => ({ wch }));
@@ -884,6 +1006,9 @@ function calcDay(t) {
   return { tab_rim, gratta_rim, lotto_rim, spese_cont, spese_ele, spese_tot, pf_diff, monete_diff, debiti_diff, movimento, guadagno, pos_bar };
 }
 
+// Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
+const APP_VERSION = "21.12.2026 — stampa orari";
+
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
 const isIncassoDay = (d) => !!d && [
@@ -922,7 +1047,7 @@ const getXLSX = async () => {
 
 // UI atoms
 const Lbl = ({c}) => <div title={typeof c==="string"?c:undefined} style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:800,textTransform:"uppercase",letterSpacing:.3,marginBottom:3,lineHeight:1.2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c}</div>;
-const normTime = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
+const normTime = (t) => fmtOra(t);
 const normDec  = (v) => String(v??0).replace(/,/g,".");
 const Inp = ({val,set,type="number",ph,isTime=false}) => {
   const ref = useRef(null);
@@ -1055,13 +1180,6 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
     const presenze = {...(personale.presenze||{}), [k]: {...getP(idx,d), [f]: v}};
     save({...personale, presenze});
   };
-  const calcOre = (e,u) => {
-    if (!e||!u) return 0;
-    const norm = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
-    const [eh,em]=norm(e).split(":").map(Number), [uh,um]=norm(u).split(":").map(Number);
-    if(isNaN(eh)||isNaN(uh)) return 0;
-    return Math.max(0,((uh*60+um)-(eh*60+em))/60);
-  };
 
   const dip = (personale.dipendenti||[])[dipIdx];
   if (!dip) return (
@@ -1073,7 +1191,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
 
   const p   = getP(dipIdx, day);
   const isRisto = (dip.ruolo||"bar") === "risto";
-  const ore = n(p.ore_manuali)>0 ? n(p.ore_manuali) : calcOre(p.entrata, p.uscita);
+  const ore = oreGiorno(p);
   const locked = isPast;
 
   return (
@@ -1166,32 +1284,49 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                 {Object.entries(TIPO_IT).map(([k,v])=><option key={k} value={k}>{v}</option>)}
               </select>
             </div>
-            {(p.tipo==="lavoro"||!p.tipo)&&(
-              <div style={{display:"flex",gap:10,marginBottom:12}}>
-                {[
-                  {label:"ENTRATA",field:"entrata",ph:"08:00"},
-                  {label:"USCITA", field:"uscita", ph:"16:00"},
-                ].map(({label,field,ph})=>(
-                  <div key={field} style={{flex:1}}>
-                    <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>{label}</div>
-                    <input type="text" value={p[field]||""} disabled={locked}
-                      onChange={e=>updP(dipIdx,day,field,e.target.value)}
-                      onBlur={e=>{ const v=e.target.value.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,""); if(v!==e.target.value) updP(dipIdx,day,field,v); }}
-                      placeholder={ph} inputMode="numeric"
-                      style={{width:"100%",background:"var(--cp-bg4)",color:locked?"var(--cp-text4)":"var(--cp-text)",
-                        border:`1px solid ${locked?"var(--cp-bg3)":"var(--cp-border)"}`,borderRadius:7,
-                        padding:"10px",fontSize:16,fontFamily:"inherit",boxSizing:"border-box",cursor:locked?"not-allowed":"text"}}/>
-                  </div>
-                ))}
-                <div style={{flex:1}}>
-                  <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>ORE</div>
-                  <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:7,
-                    padding:"10px",fontSize:16,fontWeight:800,color:"#4ade80",textAlign:"center"}}>
-                    {ore.toFixed(1)}h
+            {(p.tipo==="lavoro"||!p.tipo)&&(()=>{
+              const campoOra = (label, field, ph) => (
+                <div key={field} style={{flex:1}}>
+                  <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>{label}</div>
+                  <input type="text" value={p[field]||""} disabled={locked}
+                    onChange={e=>updP(dipIdx,day,field,e.target.value)}
+                    onBlur={e=>{ const v=fmtOra(e.target.value); if(v!==e.target.value) updP(dipIdx,day,field,v); }}
+                    placeholder={ph} inputMode="numeric"
+                    style={{width:"100%",background:"var(--cp-bg4)",color:locked?"var(--cp-text4)":"var(--cp-text)",
+                      border:`1px solid ${locked?"var(--cp-bg3)":"var(--cp-border)"}`,borderRadius:7,
+                      padding:"10px",fontSize:16,fontWeight:700,fontFamily:"inherit",boxSizing:"border-box",cursor:locked?"not-allowed":"text"}}/>
+                </div>
+              );
+              const spez = isSpezzato(p);
+              return (<>
+                <div style={{display:"flex",gap:8,marginBottom:8}}>
+                  {campoOra(spez?"ENTRATA 1":"ENTRATA","entrata","es. 8")}
+                  {campoOra(spez?"USCITA 1":"USCITA","uscita","es. 13")}
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>ORE</div>
+                    <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:7,
+                      padding:"10px",fontSize:16,fontWeight:800,color:"#4ade80",textAlign:"center"}}>
+                      {ore.toFixed(1)}h
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+                {spez ? (
+                  <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"flex-end"}}>
+                    {campoOra("ENTRATA 2","entrata2","es. 17")}
+                    {campoOra("USCITA 2","uscita2","es. 21")}
+                    <div style={{flex:1}}>
+                      {!locked&&<button type="button" onClick={()=>{ const pres={...(personale.presenze||{}), [presKey(dipIdx,day)]:{...p, entrata2:"", uscita2:"", spezzato:false}}; save({...personale, presenze:pres}); }}
+                        style={{width:"100%",background:"var(--cp-bg4)",color:"#f87171",border:"1px solid var(--cp-border)",borderRadius:7,padding:"10px 4px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>✕ Togli</button>}
+                    </div>
+                  </div>
+                ) : (!locked&&
+                  <button type="button" onClick={()=>updP(dipIdx,day,"spezzato",true)}
+                    style={{width:"100%",background:"transparent",color:"#60a5fa",border:"1px dashed #1e3a5f",borderRadius:7,padding:"9px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:12}}>
+                    + Turno spezzato (2° orario)
+                  </button>
+                )}
+              </>);
+            })()}
           </>)}
 
           {/* Note */}
@@ -1214,7 +1349,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
           {Array.from({length:days},(_,gi)=>{
             const d = days - gi; // ordine inverso: oggi prima
             const pp=getP(dipIdx,d);
-            const oo= n(pp.ore_manuali)>0 ? n(pp.ore_manuali) : calcOre(pp.entrata,pp.uscita);
+            const oo= oreGiorno(pp);
             const has = isRisto
               ? (pp.turno_pranzo||pp.turno_cena)
               : (pp.entrata||pp.uscita||pp.tipo==="malattia"||pp.tipo==="ferie"||pp.tipo==="permesso"||pp.tipo==="assenza");
@@ -1231,7 +1366,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                   {isRisto
                     ? [pp.turno_pranzo&&"☀️Pranzo", pp.turno_cena&&"🌙Cena"].filter(Boolean).join(" + ")||"—"
                     : pp.tipo&&pp.tipo!=="lavoro" ? TIPO_IT[pp.tipo] : `${oo.toFixed(1)}h`}
-                  {!isRisto&&pp.entrata&&` (${pp.entrata}–${pp.uscita||"?"})`}
+                  {!isRisto&&pp.entrata&&` (${testoOrari(pp)})`}
                 </span>
               </div>
             );
@@ -1537,15 +1672,6 @@ export default function App() {
     savePers({...personale, presenze});
   };
 
-  const calcOre = (entrata, uscita) => {
-    if (!entrata || !uscita) return 0;
-    const norm = (t) => t.replace(/[;.,\s]/g,":").replace(/[^0-9:]/g,"");
-    const [eh, em] = norm(entrata).split(":").map(Number);
-    const [uh, um] = norm(uscita).split(":").map(Number);
-    if (isNaN(eh)||isNaN(uh)) return 0;
-    const mins = (uh*60+um) - (eh*60+em);
-    return Math.max(0, mins/60);
-  };
 
   // ── PAGAMENTI ──
   const PGKEY = pgk();
@@ -1599,41 +1725,7 @@ export default function App() {
     }
   });
 
-  const calcMensile = (dipIdx) => {
-    const dip = (personale.dipendenti||[])[dipIdx];
-    if (!dip) return { ore:0, turni:0, turniTot:0, paga:0, straordinari:0, anticipi:0, totale:0, compensoUnitario:0 };
-    const ruolo = dip.ruolo || "bar";
-    const dim2 = new Date(year, month+1, 0).getDate();
-    let oreTot = 0, turniTot_raggiunti = 0, straoTot = 0, anticipiTot = 0;
-
-    for (let d=1; d<=dim2; d++) {
-      const p = getPresenza(dipIdx, d);
-      if (ruolo === "bar") {
-        if (p.tipo === "lavoro" || !p.tipo) {
-          // Ore manuali sovrascrivono il calcolo automatico
-          if (n(p.ore_manuali) > 0) oreTot += n(p.ore_manuali);
-          else oreTot += calcOre(p.entrata, p.uscita);
-        }
-      } else {
-        // ristorazione: conta turni
-        if (p.turno_pranzo) turniTot_raggiunti++;
-        if (p.turno_cena)   turniTot_raggiunti++;
-      }
-      straoTot += n(p.straordinari);
-      anticipiTot += n(p.anticipo);
-    }
-
-    if (ruolo === "bar") {
-      const tariffa = n(dip.stipendio) / (n(dip.ore_mensili)||1);
-      const paga = oreTot * tariffa;
-      return { ore:oreTot, turni:0, turniTot:0, paga, straordinari:straoTot, anticipi:anticipiTot, totale:paga+straoTot-anticipiTot, compensoUnitario:tariffa };
-    } else {
-      const turniMensili = n(dip.turni_mensili) || 1;
-      const compensoTurno = n(dip.stipendio) / turniMensili;
-      const paga = turniTot_raggiunti * compensoTurno;
-      return { ore:0, turni:turniTot_raggiunti, turniTot:n(dip.turni_mensili), paga, straordinari:straoTot, anticipi:anticipiTot, totale:paga+straoTot-anticipiTot, compensoUnitario:compensoTurno };
-    }
-  };
+  const calcMensile = (dipIdx) => pagaMese((personale.dipendenti||[])[dipIdx], dipIdx, personale, year, month);
 
   // Calcolo cassa accumulata (residuo mese precedente + movimenti mese corrente - versamenti)
   const days = dim(year, month);
@@ -2630,7 +2722,13 @@ export default function App() {
               {selDip===null&&<>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
                   <div style={{fontSize:13,color:"var(--cp-text4)"}}>{MONTHS[month]} {year}</div>
-                  <button onClick={addDipendente} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Dipendente</button>
+                  <div style={{display:"flex",gap:6}}>
+                    {(personale.dipendenti||[]).length>0&&(
+                      <button onClick={()=>stampaOrari((personale.dipendenti||[]).map((_,i)=>i), personale, year, month, MONTHS)}
+                        style={{background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"7px 12px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🖨️ Stampa tutti</button>
+                    )}
+                    <button onClick={addDipendente} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Dipendente</button>
+                  </div>
                 </div>
 
                 {(personale.dipendenti||[]).length===0&&(
@@ -2676,8 +2774,10 @@ export default function App() {
                       <div style={{fontSize:15,fontWeight:800,color:"var(--cp-text)"}}>{dip.nome||`Dipendente #${selDip+1}`}</div>
                       <div style={{fontSize:11.5,color:"var(--cp-text3)"}}>Tariffa: {eur(tariffa)}/ora</div>
                     </div>
+                    <button onClick={()=>stampaOrari([selDip], personale, year, month, MONTHS)}
+                      style={{marginLeft:"auto",background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border)",borderRadius:6,padding:"5px 10px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🖨️ Stampa</button>
                     <button onClick={()=>setConfirmDelDip(selDip)}
-                      style={{marginLeft:"auto",background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"5px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕ Rimuovi</button>
+                      style={{background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"5px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕ Rimuovi</button>
                   </div>
 
                   {/* Modal conferma cancellazione */}
@@ -2818,7 +2918,7 @@ export default function App() {
                       return order;
                     })().map((d,gi)=>{
                       const p = getPresenza(selDip,d);
-                      const ore = n(p.ore_manuali)>0 ? n(p.ore_manuali) : calcOre(p.entrata,p.uscita);
+                      const ore = oreGiorno(p);
                       const wd = new Date(year,month,d).toLocaleDateString("it-IT",{weekday:"short"});
                       const isRisto = (dip.ruolo||"bar")==="risto";
                       const isToday2 = d===new Date().getDate()&&month===new Date().getMonth()&&year===new Date().getFullYear();
@@ -2857,17 +2957,34 @@ export default function App() {
                                 <span style={{fontSize:13,fontWeight:700,color:p.turno_cena?"#4ade80":"var(--cp-text3)"}}>🌙 Turno Cena</span>
                               </label>
                             </Row>
-                          ) : (p.tipo==="lavoro"||!p.tipo)&&(
+                          ) : (p.tipo==="lavoro"||!p.tipo)&&(<>
                             <Row>
-                              <div style={{flex:1}}><Lbl c="Entrata"/><Inp val={p.entrata} set={v=>updPresenza(selDip,d,"entrata",v)} type="text" ph="08:00" isTime={true}/></div>
-                              <div style={{flex:1}}><Lbl c="Uscita"/><Inp val={p.uscita} set={v=>updPresenza(selDip,d,"uscita",v)} type="text" ph="16:00" isTime={true}/></div>
-                              <div style={{flex:1}}>
+                              <div style={{flex:1,minWidth:70}}><Lbl c={isSpezzato(p)?"Entrata 1":"Entrata"}/><Inp val={p.entrata} set={v=>updPresenza(selDip,d,"entrata",v)} type="text" ph="es. 8" isTime={true}/></div>
+                              <div style={{flex:1,minWidth:70}}><Lbl c={isSpezzato(p)?"Uscita 1":"Uscita"}/><Inp val={p.uscita} set={v=>updPresenza(selDip,d,"uscita",v)} type="text" ph="es. 13" isTime={true}/></div>
+                              <div style={{flex:1,minWidth:70}}>
                                 <Lbl c="Ore auto"/>
-                                <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:7,padding:"9px 10px",fontSize:14,fontWeight:700,color:"#4ade80"}}>{ore.toFixed(1)}h</div>
+                                <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"8px 10px",fontSize:16,fontWeight:800,color:"#4ade80"}}>{ore.toFixed(1)}h</div>
                               </div>
-                              <Fld label="Ore manuali" val={p.ore_manuali} set={v=>updPresenza(selDip,d,"ore_manuali",v)} ph="sovrascrive"/>
                             </Row>
-                          )}
+                            {isSpezzato(p) ? (
+                              <Row>
+                                <div style={{flex:1,minWidth:70}}><Lbl c="Entrata 2"/><Inp val={p.entrata2} set={v=>updPresenza(selDip,d,"entrata2",v)} type="text" ph="es. 17" isTime={true}/></div>
+                                <div style={{flex:1,minWidth:70}}><Lbl c="Uscita 2"/><Inp val={p.uscita2} set={v=>updPresenza(selDip,d,"uscita2",v)} type="text" ph="es. 21" isTime={true}/></div>
+                                <div style={{flex:1,minWidth:70,display:"flex",alignItems:"flex-end"}}>
+                                  <button type="button" onClick={()=>{ const pres={...(personale.presenze||{}), [presKey(selDip,d)]:{...p, entrata2:"", uscita2:"", spezzato:false}}; savePers({...personale, presenze:pres}); }}
+                                    style={{width:"100%",background:"var(--cp-bg3)",color:"#f87171",border:"1px solid var(--cp-border)",borderRadius:8,padding:"9px 4px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>✕ Togli</button>
+                                </div>
+                              </Row>
+                            ) : (
+                              <button type="button" onClick={()=>updPresenza(selDip,d,"spezzato",true)}
+                                style={{width:"100%",background:"transparent",color:"#60a5fa",border:"1px dashed var(--cp-border2)",borderRadius:8,padding:"7px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:8}}>
+                                + Turno spezzato (2° orario)
+                              </button>
+                            )}
+                            <Row>
+                              <Fld label="Ore manuali (sostituiscono il calcolo)" val={p.ore_manuali} set={v=>updPresenza(selDip,d,"ore_manuali",v)} ph="—"/>
+                            </Row>
+                          </>)}
                           <Row>
                             <Fld label="Straordinari (€)" val={p.straordinari} set={v=>updPresenza(selDip,d,"straordinari",v)}/>
                             <Fld label="Anticipo (€)" val={p.anticipo} set={v=>updPresenza(selDip,d,"anticipo",v)}/>
@@ -3421,6 +3538,9 @@ export default function App() {
         </div>
         <div style={{fontSize:10.5,color:"var(--cp-text4)",opacity:0.4,marginTop:1,letterSpacing:0.5}}>
           Sviluppato con Claude AI · Anthropic
+        </div>
+        <div style={{fontSize:12,color:"var(--cp-text3)",fontWeight:800,marginTop:8,letterSpacing:0.5}}>
+          Versione {APP_VERSION}
         </div>
       </div>
 
