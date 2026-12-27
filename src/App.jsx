@@ -1006,8 +1006,11 @@ function calcDay(t) {
   return { tab_rim, gratta_rim, lotto_rim, spese_cont, spese_ele, spese_tot, pf_diff, monete_diff, debiti_diff, movimento, guadagno, pos_bar };
 }
 
+// Importo compatto per le tabelle strette del telefono: 1.250,5 → "1.250,50", 0 → "—"
+const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
+
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "21.12.2026 — stampa orari";
+const APP_VERSION = "27.12.2026 — incassi giornalieri";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1547,6 +1550,7 @@ export default function App() {
   const [view, setView] = useState("day"); // "day" | "month" | "annual"
   const [flash, setFlash] = useState(false);
   const [selDip, setSelDip] = useState(null);
+  const [meseVista, setMeseVista] = useState("incassi"); // tabella del mese: "incassi" | "cassa"
   const [confirmDelDip, setConfirmDelDip] = useState(null);
   const [confirmRemPinDip, setConfirmRemPinDip] = useState(null);
   const [confirmRemAdminPIN, setConfirmRemAdminPIN] = useState(false);
@@ -2017,27 +2021,53 @@ export default function App() {
             <Stat label="POS Bar mese" val={eur(mPosMensile)} accent="#a78bfa"/>
           </div>
 
-          <ContoMese/>
+          {/* Selettore tabella */}
+          <div style={{display:"flex",gap:6,marginBottom:6}}>
+            {[["incassi","💰 Incassi giorno per giorno"],["cassa","🏦 Cassa e guadagno"]].map(([k,l])=>(
+              <button key={k} onClick={()=>setMeseVista(k)}
+                style={{flex:1,padding:"9px 6px",borderRadius:8,fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit",
+                  background:meseVista===k?"var(--cp-bg2)":"var(--cp-bg3)",color:meseVista===k?"var(--cp-text)":"var(--cp-text3)",
+                  border:`2px solid ${meseVista===k?"#4ade80":"var(--cp-border)"}`}}>{l}</button>
+            ))}
+          </div>
 
-          {/* Spese mensili per categoria */}
-          {mSpeseMensili>0&&(
-            <Block title="Spese Mese per Categoria" accent="#f87171">
-              {(mSpeseCat.contMerce>0||mSpeseCat.contFisso>0)&&<>
-                <div style={{fontSize:11.5,color:"#f87171",fontWeight:700,marginBottom:4}}>💵 CONTANTI</div>
-                {mSpeseCat.contMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.contMerce)} color="var(--cp-text2)"/>}
-                {mSpeseCat.contFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.contFisso)} color="var(--cp-text2)"/>}
-                <RRow label="Totale contanti" val={eur(mSpeseCat.contMerce+mSpeseCat.contFisso)} color="#f87171" bold/>
-              </>}
-              {(mSpeseCat.eleMerce>0||mSpeseCat.eleFisso>0)&&<>
-                <div style={{fontSize:11.5,color:"#fb923c",fontWeight:700,margin:"10px 0 4px"}}>💳 ELETTRONICO</div>
-                {mSpeseCat.eleMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.eleMerce)} color="var(--cp-text2)"/>}
-                {mSpeseCat.eleFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.eleFisso)} color="var(--cp-text2)"/>}
-                <RRow label="Totale elettronico" val={eur(mSpeseCat.eleMerce+mSpeseCat.eleFisso)} color="#fb923c" bold/>
-              </>}
-              <div style={{height:4}}/>
-              <RRow label="TOTALE SPESE MESE" val={eur(mSpeseMensili)} color="#f87171" bold/>
-            </Block>
-          )}
+          {meseVista==="incassi" ? (()=>{
+            const giorni = monthRows.filter(x=>isIncassoDay(x.data));
+            const tot = giorni.reduce((a,x)=>{ const d=x.data; a.bar+=n(d.bar); a.pos+=n(d.pos_bar); a.risto+=n(d.risto); a.art+=n(d.art_tabacchi); return a; }, {bar:0,pos:0,risto:0,art:0});
+            const conRisto = monthRows.some(x=>n(x.data?.risto)!==0);
+            const conArt   = monthRows.some(x=>n(x.data?.art_tabacchi)!==0);
+            const cols = ["24px","1fr","1fr","1fr", ...(conRisto?["1fr"]:[]), ...(conArt?["1fr"]:[])].join(" ");
+            const cella = {textAlign:"right",fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"};
+            const riga = (key, g, d, stile, onClick) => (
+              <div key={key} onClick={onClick}
+                style={{display:"grid",gridTemplateColumns:cols,padding:"8px 8px",fontSize:13,borderBottom:"1px solid var(--cp-bg4)",gap:4,cursor:onClick?"pointer":"default",...stile}}>
+                <span style={{color:"var(--cp-text3)",fontWeight:800}}>{g}</span>
+                <span style={{...cella,color:"#4ade80",fontWeight:800}}>{num(d.bar)}</span>
+                <span style={{...cella,color:"#a78bfa"}}>{num(d.pos)}</span>
+                <span style={{...cella,color:"var(--cp-text2)"}}>{num(d.bar-d.pos)}</span>
+                {conRisto&&<span style={{...cella,color:"#4ade80"}}>{num(d.risto)}</span>}
+                {conArt&&<span style={{...cella,color:"#a3e635"}}>{num(d.art)}</span>}
+              </div>
+            );
+            return (
+              <div style={{background:"var(--cp-bg3)",borderRadius:12,overflow:"hidden"}}>
+                <div style={{display:"grid",gridTemplateColumns:cols,padding:"9px 8px",background:"var(--cp-bg4)",fontSize:11,color:"var(--cp-text3)",fontWeight:900,gap:4}}>
+                  <span>G</span><span style={{textAlign:"right"}}>BAR</span><span style={{textAlign:"right"}}>POS</span><span style={{textAlign:"right"}}>CONT.</span>
+                  {conRisto&&<span style={{textAlign:"right"}}>RISTO</span>}{conArt&&<span style={{textAlign:"right"}}>ART.TAB</span>}
+                </div>
+                {monthRows.map(({day:d,data})=>{
+                  const ok = isIncassoDay(data);
+                  const v = ok ? {bar:n(data.bar),pos:n(data.pos_bar),risto:n(data.risto),art:n(data.art_tabacchi)} : {bar:0,pos:0,risto:0,art:0};
+                  return riga(d, d, v, {opacity:ok?1:0.3}, ()=>{setDay(d);setView("day");});
+                })}
+                {riga("tot", "Σ", tot, {background:"var(--cp-bg4)",fontWeight:900,fontSize:13.5})}
+                <div style={{fontSize:11.5,color:"var(--cp-text4)",padding:"6px 8px 8px",lineHeight:1.35}}>
+                  BAR = incasso totale del bar (POS compreso) · POS = pagato con carta · CONT. = contanti del bar. Tocca un giorno per aprirlo.
+                  {giorni.length>0&&<> Media incasso bar: <b style={{color:"var(--cp-text2)"}}>{eur(tot.bar/giorni.length)}</b> al giorno su {giorni.length} giorni.</>}
+                </div>
+              </div>
+            );
+          })() : (
           <div style={{background:"var(--cp-bg3)",borderRadius:12,overflow:"hidden"}}>
             <div style={{display:"grid",gridTemplateColumns:"28px 1fr 1fr 1fr 1fr",padding:"10px 14px",background:"var(--cp-bg4)",fontSize:10.5,color:"var(--cp-text4)",fontWeight:800,letterSpacing:1,gap:6}}>
               <span>G</span><span>MOV.</span><span>SPESE</span><span>GUAD.</span><span>CASSA</span>
@@ -2060,6 +2090,30 @@ export default function App() {
               });
             })()}
           </div>
+          )}
+          <div style={{height:10}}/>
+          <ContoMese/>
+
+          {/* Spese mensili per categoria */}
+          {mSpeseMensili>0&&(
+            <Block title="Spese Mese per Categoria" accent="#f87171">
+              {(mSpeseCat.contMerce>0||mSpeseCat.contFisso>0)&&<>
+                <div style={{fontSize:11.5,color:"#f87171",fontWeight:700,marginBottom:4}}>💵 CONTANTI</div>
+                {mSpeseCat.contMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.contMerce)} color="var(--cp-text2)"/>}
+                {mSpeseCat.contFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.contFisso)} color="var(--cp-text2)"/>}
+                <RRow label="Totale contanti" val={eur(mSpeseCat.contMerce+mSpeseCat.contFisso)} color="#f87171" bold/>
+              </>}
+              {(mSpeseCat.eleMerce>0||mSpeseCat.eleFisso>0)&&<>
+                <div style={{fontSize:11.5,color:"#fb923c",fontWeight:700,margin:"10px 0 4px"}}>💳 ELETTRONICO</div>
+                {mSpeseCat.eleMerce>0&&<RRow label="🛒 Merce" val={eur(mSpeseCat.eleMerce)} color="var(--cp-text2)"/>}
+                {mSpeseCat.eleFisso>0&&<RRow label="🏢 Costi fissi" val={eur(mSpeseCat.eleFisso)} color="var(--cp-text2)"/>}
+                <RRow label="Totale elettronico" val={eur(mSpeseCat.eleMerce+mSpeseCat.eleFisso)} color="#fb923c" bold/>
+              </>}
+              <div style={{height:4}}/>
+              <RRow label="TOTALE SPESE MESE" val={eur(mSpeseMensili)} color="#f87171" bold/>
+            </Block>
+          )}
+
         </div>
       )}
 
@@ -3219,6 +3273,14 @@ export default function App() {
             {/* ── RIEPILOGO ── */}
             {tab==="riepilogo"&&<>
               <div style={{fontSize:12.5,color:"var(--cp-text4)",marginBottom:14,letterSpacing:1}}>GIORNO {day} — {MONTHS[month].toUpperCase()} {year}</div>
+              <Block title={`Incasso del giorno — ${day} ${MONTHS[month]}`} accent="#4ade80">
+                <RRow label="Bar (totale, POS compreso)" val={eur(n(today.bar))} color="#4ade80"/>
+                <RRow label="↳ di cui POS (carta)" val={eur(n(today.pos_bar))} color="#a78bfa"/>
+                <RRow label="↳ di cui contanti" val={eur(n(today.bar)-n(today.pos_bar))} color="#4ade80"/>
+                {fieldOn("risto")&&<RRow label="Ristorante" val={eur(n(today.risto))} color="#4ade80"/>}
+                {n(today.art_tabacchi)!==0&&<RRow label="Articoli tabacchi" val={eur(n(today.art_tabacchi))} color="#a3e635"/>}
+                <RRow label="TOTALE INCASSO" val={eur(n(today.bar)+n(today.risto)+n(today.art_tabacchi))} color="#4ade80" bold/>
+              </Block>
               <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:16}}>
                 <Stat label="Movimento oggi" val={eur(calc.movimento)} accent="#4ade80" big/>
                 <Stat label="Guadagno oggi" val={eur(calc.guadagno)} accent={calc.guadagno>=0?"#60a5fa":"#f87171"} big/>
