@@ -271,7 +271,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
         <div style={{background:"var(--cp-bg2)",borderRadius:20,padding:"36px 28px",maxWidth:380,width:"100%",
           border:"1px solid #1e293b",boxShadow:"0 0 60px #4ade8011"}}>
           <div style={{textAlign:"center",marginBottom:28}}>
-            <div style={{fontSize:22,fontWeight:900,letterSpacing:3,color:"#f8fafc",
+            <div style={{fontSize:38,lineHeight:1.1,fontWeight:900,letterSpacing:3,color:"var(--cp-oro,#f5c542)",
               fontFamily:"Georgia,'Times New Roman',serif",marginBottom:2}}>{NOME_LOCALE}</div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4}}>CASSA PRO</div>
             <div style={{fontSize:12.5,color:"var(--cp-text4)",letterSpacing:1,marginTop:8}}>CHI SEI?</div>
@@ -439,8 +439,8 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
               if (window._pinTaps.length >= 7) { window._pinTaps = []; setShowReset(true); }
             }}
             style={{marginBottom:8,cursor:"default",userSelect:"none"}}>
-            <div style={{fontSize:22,fontWeight:900,letterSpacing:3,color:"#f8fafc",
-              fontFamily:"Georgia,'Times New Roman',serif",textShadow:"0 0 20px #ffffff22"}}>
+            <div style={{fontSize:38,lineHeight:1.1,fontWeight:900,letterSpacing:3,color:"var(--cp-oro,#f5c542)",
+              fontFamily:"Georgia,'Times New Roman',serif",textShadow:"none"}}>
               {NOME_LOCALE}
             </div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4,marginTop:2}}>CASSA PRO</div>
@@ -1153,7 +1153,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — nome L2";
+const APP_VERSION = "01.01.2027 — L2 color oro";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1858,6 +1858,7 @@ export default function App() {
       r.style.setProperty("--cp-text3",   "#a3b1c4");
       r.style.setProperty("--cp-text4",   "#8796ab");
       r.style.setProperty("--cp-header",  "#0a1520");
+      r.style.setProperty("--cp-oro",     "#f5c542");
       r.style.setProperty("--cp-inp",     "#080e1c");
       r.style.setProperty("--cp-sel",     "#080e1c");
     } else {
@@ -1872,6 +1873,7 @@ export default function App() {
       r.style.setProperty("--cp-text3",   "#475569");
       r.style.setProperty("--cp-text4",   "#55657a");
       r.style.setProperty("--cp-header",  "#ffffff");
+      r.style.setProperty("--cp-oro",     "#96690a"); // oro più scuro: si legge sul bianco
       r.style.setProperty("--cp-inp",     "#ffffff");
       r.style.setProperty("--cp-sel",     "#f8fafc");
     }
@@ -2345,7 +2347,7 @@ export default function App() {
       <div style={{background:"var(--cp-header)",padding:"10px 8px 8px",position:"sticky",top:0,zIndex:20,borderBottom:"1px solid #1e293b"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div>
-            <div style={{fontSize:16,fontWeight:900,letterSpacing:2,color:"#f8fafc",
+            <div style={{fontSize:26,lineHeight:1,fontWeight:900,letterSpacing:2,color:"var(--cp-oro,#f5c542)",
               fontFamily:"Georgia,'Times New Roman',serif"}}>{NOME_LOCALE}</div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:2}}>CASSA PRO</div>
           </div>
