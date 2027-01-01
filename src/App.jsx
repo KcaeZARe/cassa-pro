@@ -506,17 +506,24 @@ const gdriveAuth = () => new Promise((resolve, reject) => {
     client_id: GDRIVE_CLIENT_ID,
     scope: GDRIVE_SCOPE,
     callback: (resp) => resp.error ? reject(resp) : resolve(resp.access_token),
+    error_callback: (err) => reject(err), // finestra di Google chiusa o bloccata
   });
   if (!client) { reject("Google API non caricata"); return; }
   client.requestAccessToken();
 });
 
+// Se Google risponde con un errore mi fermo: prima l'errore veniva scambiato per dati
+const gdriveJson = async (res) => {
+  if (!res.ok) throw new Error(`Google Drive: errore ${res.status}`);
+  return res.json();
+};
+// Ultimo backup su Drive (esclusi quelli nel cestino): { id, modifiedTime } oppure null
 const gdriveFindFile = async (token) => {
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=name='${GDRIVE_FILE_NAME}'&spaces=drive`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  const data = await res.json();
-  return data.files?.[0]?.id || null;
+  const q = encodeURIComponent(`name='${GDRIVE_FILE_NAME}' and trashed=false`);
+  const data = await gdriveJson(await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime)`,
+    { headers: { Authorization: `Bearer ${token}` } }));
+  return data.files?.[0] || null;
 };
 
 const gdriveSave = async (token, dataStr, fileId) => {
@@ -524,26 +531,29 @@ const gdriveSave = async (token, dataStr, fileId) => {
   const body = new FormData();
   body.append("metadata", new Blob([meta], { type: "application/json" }));
   body.append("file", new Blob([dataStr], { type: "application/json" }));
-  const url = fileId
-    ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
-    : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-  const method = fileId ? "PATCH" : "POST";
-  const res = await fetch(url, { method, headers: { Authorization: `Bearer ${token}` }, body });
-  return res.json();
+  const url = `https://www.googleapis.com/upload/drive/v3/files${fileId ? `/${fileId}` : ""}?uploadType=multipart&fields=id,modifiedTime`;
+  return gdriveJson(await fetch(url, { method: fileId ? "PATCH" : "POST", headers: { Authorization: `Bearer ${token}` }, body }));
 };
 
-const gdriveLoad = async (token, fileId) => {
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  return res.json();
-};
+const gdriveLoad = async (token, fileId) => gdriveJson(await fetch(
+  `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${token}` } }));
 
 const STORAGE_KEY = "cassapro_v4";
 // Normalizza ricorsivamente tutti i valori stringa numerici — virgola → punto
+// Un importo scritto all'italiana → numero leggibile dal programma:
+// "1.250" → 1250 · "1.250,50" → 1250.50 · "1250,5" → 1250.5 · "12.5" resta 12.5
+const normTerm = (t) => {
+  if (t.includes(",")) {
+    const x = t.replace(/\./g, "").replace(",", ".");
+    return /\.\d{3,}$/.test(x) ? String(Math.round(parseFloat(x) * 100) / 100) : x; // max 2 decimali
+  }
+  if (/^[1-9]\d{0,2}(\.\d{3})+\.\d{1,2}$/.test(t)) { const i = t.lastIndexOf("."); return t.slice(0, i).replace(/\./g, "") + t.slice(i); }
+  return /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, "") : t;
+};
+const normImporto = (v) => String(v ?? "").replace(/\s/g, "").replace(/[\d.,]+/g, normTerm);
 const normDecimals = (obj) => {
   if (obj === null || obj === undefined) return obj;
-  if (typeof obj === "string") return /^-?\d+,\d+$/.test(obj.trim()) ? obj.replace(",",".") : obj;
+  if (typeof obj === "string") return /^-?\d+,\d+$/.test(obj.trim()) ? normImporto(obj) : obj;
   if (Array.isArray(obj)) return obj.map(normDecimals);
   if (typeof obj === "object") {
     const out = {};
@@ -552,22 +562,39 @@ const normDecimals = (obj) => {
   }
   return obj;
 };
-const load = () => { try { const r = localStorage.getItem(STORAGE_KEY); return r ? normDecimals(JSON.parse(r)) : {}; } catch { return {}; } };
-const persist = (d) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch {} };
+const load = () => {
+  let r = null;
+  try { r = localStorage.getItem(STORAGE_KEY); return r ? normDecimals(JSON.parse(r)) : {}; }
+  catch { try { if (r) localStorage.setItem("cassapro_dati_illeggibili", r); } catch {} return {}; } // non li butto via
+};
+let avvisoMemoria = false;
+const persist = (d) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); avvisoMemoria = false; return true; }
+  catch {
+    if (!avvisoMemoria) { avvisoMemoria = true; alert("⚠️ NON SALVATO: la memoria del telefono per questa app è piena o bloccata. Fai subito un backup (Totali → Backup JSON) prima di chiudere."); }
+    return false;
+  }
+};
+// Un backup è valido solo se contiene davvero dati di Cassa Pro
+const datiValidi = (d) => !!d && typeof d === "object" && !Array.isArray(d) && !d.error &&
+  Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k) || /^(personale|aggi|versamenti)_\d{4}_\d{1,2}$/.test(k));
+// Copia dei dati attuali prima di sostituirli, per poter tornare indietro
+const COPIA_KEY = "cassapro_copia_prima";
+const copiaPrima = () => { try { const r = localStorage.getItem(STORAGE_KEY); if (r && datiValidi(JSON.parse(r))) localStorage.setItem(COPIA_KEY, r); } catch {} };
 
 // Legge un importo. Accetta anche somme scritte nella casella, es. "300+450" o "300+450-20"
 // (così puoi segnare a mezzogiorno e aggiungere la sera senza fare il conto a mano)
 const SOMMA_RE = /^[-+]?\d*\.?\d+(?:[-+]\d*\.?\d+)*[-+]?$/;
 const parseNum = (v) => {
   if (typeof v === "number") return v;
-  const s = String(v ?? "").replace(/,/g, ".").replace(/\s/g, "");
+  const s = normImporto(v);
   if (s === "") return NaN;
   if (SOMMA_RE.test(s) && /\d[-+]\d|\d[-+]\.\d/.test(s)) {
     return (s.replace(/[-+]$/, "").match(/[-+]?\d*\.?\d+/g) || []).reduce((t, x) => t + parseFloat(x), 0);
   }
   return parseFloat(s);
 };
-const isSomma = (v) => typeof v === "string" && SOMMA_RE.test(v.replace(/,/g,".").replace(/\s/g,"")) && /\d\s*[-+]\s*[\d.,]/.test(v);
+const isSomma = (v) => typeof v === "string" && SOMMA_RE.test(normImporto(v)) && /\d\s*[-+]\s*[\d.,]/.test(v);
 const n = (v) => { const x = parseNum(v ?? 0); return isNaN(x) ? 0 : x; };
 const eur = (v, plus) => {
   const x = parseNum(v);
@@ -588,9 +615,16 @@ const pk = (y, m) => `personale_${y}_${m}`;
 // I dipendenti sono salvati mese per mese. In un mese nuovo (es. gennaio) la lista non c'è ancora:
 // la prendo dall'ultimo mese precedente che ce l'ha, con gli stessi ID (così PIN e presenze restano collegati).
 // Viene salvata nel mese nuovo alla prima modifica.
+// "27/12/2026" + 1 mese → "27/01/2027" (se il giorno non esiste, l'ultimo del mese)
+const spostaMesi = (data, mesi) => {
+  const r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(data || "").trim());
+  if (!r) return data || "";
+  const t = (+r[3]) * 12 + (+r[2]) - 1 + mesi, y = Math.floor(t / 12), m = t % 12;
+  return `${String(Math.min(+r[1], dim(y, m))).padStart(2, "0")}/${String(m + 1).padStart(2, "0")}/${y}`;
+};
 const personaleDelMese = (all, y, m) => {
-  const cur = all[pk(y, m)] || { dipendenti: [], presenze: {} };
-  if ((cur.dipendenti || []).length > 0) return cur;
+  const cur = all[pk(y, m)] || {};
+  if ((cur.dipendenti || []).length > 0 || cur.svuotato) return { dipendenti: [], presenze: {}, ...cur }; // "svuotato": li hai tolti tu
   const target = y * 12 + m;
   let best = null, bestVal = -1;
   Object.keys(all).forEach(k => {
@@ -599,7 +633,7 @@ const personaleDelMese = (all, y, m) => {
     const v = (+mm[1]) * 12 + (+mm[2]);
     if (v < target && v > bestVal && (all[k]?.dipendenti || []).length > 0) { best = all[k]; bestVal = v; }
   });
-  return { ...cur, presenze: cur.presenze || {}, dipendenti: best ? best.dipendenti.map(d => ({ ...d })) : [] };
+  return { ...cur, presenze: cur.presenze || {}, dipendenti: best ? best.dipendenti.map(d => ({ ...d, data_pagamento: spostaMesi(d.data_pagamento, target - bestVal) })) : [] };
 };
 // Ore in formato leggibile: 7.75 → "7h45", 8 → "8h"
 const fmtOre = (h) => {
@@ -653,6 +687,7 @@ const testoOrari = (p) => [
 ].filter(Boolean).join(" / ");
 
 // Paga del mese di un dipendente — unico calcolo usato da app ed Excel
+const oreContratto = (v) => { const x = n(v); return x > 744 ? x / 1000 : x; }; // un mese ha al massimo 744 ore
 const pagaMese = (dip, idx, personale, year, month) => {
   const vuoto = { ore:0, turni:0, turniTot:0, paga:0, straordinari:0, anticipi:0, totale:0, compensoUnitario:0 };
   if (!dip) return vuoto;
@@ -667,7 +702,7 @@ const pagaMese = (dip, idx, personale, year, month) => {
     strao += n(p.straordinari); anticipi += n(p.anticipo);
   }
   if (ruolo === "bar") {
-    const tariffa = n(dip.ore_mensili) > 0 ? n(dip.stipendio) / n(dip.ore_mensili) : 0;
+    const tariffa = oreContratto(dip.ore_mensili) > 0 ? n(dip.stipendio) / oreContratto(dip.ore_mensili) : 0;
     const paga = ore * tariffa;
     return { ore, turni:0, turniTot:0, paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:tariffa };
   }
@@ -708,7 +743,7 @@ const foglioPresenze = (dip, idx, personale, year, month) => {
     });
   }
   return { risto, righe, oreTot, turni, conta, nome: dip.nome || `Dipendente ${idx + 1}`,
-    contratto: risto ? n(dip.turni_mensili) : n(dip.ore_mensili) };
+    contratto: risto ? n(dip.turni_mensili) : oreContratto(dip.ore_mensili) };
 };
 
 const stampaOrari = (indici, personale, year, month, MONTHS) => {
@@ -970,7 +1005,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
   const versamenti = all[vk(year, month)] || [];
   const vHeaders = ["#","Importo €","Data","Note"];
   const vRows = versamenti.map((v, i) => [i+1, n(v.importo), v.data||"", v.nota||""]);
-  vRows.push([], ["TOTALE","",versamenti.reduce((s,v)=>s+n(v.importo),0),""]);
+  vRows.push([], ["TOTALE",versamenti.reduce((s,v)=>s+n(v.importo),0),"",""]);
   const ws4 = XLSX.utils.aoa_to_sheet([vHeaders, ...vRows]);
   ws4["!cols"] = [4,12,14,30].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(wb, ws4, "Versamenti");
@@ -981,7 +1016,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
   const persRows = (personale.dipendenti || []).map((dip, idx) => {
     const c = pagaMese(dip, idx, personale, year, month);
     const risto = (dip.ruolo || "bar") === "risto";
-    return [dip.nome||`Dip.#${idx+1}`, n(dip.stipendio), risto ? n(dip.turni_mensili) : n(dip.ore_mensili),
+    return [dip.nome||`Dip.#${idx+1}`, n(dip.stipendio), risto ? n(dip.turni_mensili) : oreContratto(dip.ore_mensili),
       risto ? c.turni : +c.ore.toFixed(2),
       +c.paga.toFixed(2), +c.straordinari.toFixed(2), +c.anticipi.toFixed(2),
       +c.totale.toFixed(2), dip.data_pagamento||""];
@@ -1013,7 +1048,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
     ["Guadagno + Aggi", mGuadagno + totAggiBar + totAggiTab],
     [],
     ["Versato in banca/cassa", totVersati],
-    ["di cui spese elettroniche", totSpeseEl],
+    ["Spese elettroniche del mese", totSpeseEl],
     [],
     ["Stipendi dipendenti", totStipendi],
     [],
@@ -1117,7 +1152,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — riepiloghi PDF mese e anno";
+const APP_VERSION = "01.01.2027 — controllo generale";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1125,6 +1160,7 @@ const isIncassoDay = (d) => !!d && [
   "bar","risto","tab_venduto","art_tabacchi","gratta_venduto","lotto_venduto",
   "toto","virtual","lotteria","lis","sisal","valori","servizi",
   "slot_raccolto","slot_monete","dist_prelievo",
+  "pos_bar","tab_pos","gratta_pagati","lotto_pagati","slot_refill","arrotondamento",
 ].some(k => n(d[k]) !== 0);
 // Giorno con almeno una spesa (contanti o elettronica)
 const hasSpese = (d) => !!d && (d.spese||[]).some(x => n(x.contante) !== 0 || n(x.elettronico) !== 0);
@@ -1340,7 +1376,7 @@ const getXLSX = async () => {
 // UI atoms
 const Lbl = ({c}) => <div title={typeof c==="string"?c:undefined} style={{fontSize:11.5,color:"var(--cp-text2)",fontWeight:800,textTransform:"uppercase",letterSpacing:.3,marginBottom:3,lineHeight:1.2,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c}</div>;
 const normTime = (t) => fmtOra(t);
-const normDec  = (v) => String(v??0).replace(/,/g,".");
+const normDec  = (v) => normImporto(v);
 const Inp = ({val,set,type="number",ph,isTime=false}) => {
   const ref = useRef(null);
   const isNum = type==="number" && !isTime;
@@ -1475,9 +1511,22 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
 
   const dip = (personale.dipendenti||[])[dipIdx];
   if (!dip) return (
-    <div style={{minHeight:"100vh",background:"var(--cp-bg)",display:"flex",alignItems:"center",
-      justifyContent:"center",color:"#f87171",fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontSize:13}}>
-      Dipendente non trovato. <button onClick={onLock} style={{marginLeft:12,background:"none",color:"#60a5fa",border:"none",cursor:"pointer",fontFamily:"inherit"}}>Esci</button>
+    <div style={{minHeight:"100vh",background:"var(--cp-bg)",color:"var(--cp-text)",padding:20,textAlign:"center",
+      fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif",fontSize:14}}>
+      <div style={{margin:"60px 0 16px",fontWeight:700}}>In {MONTHS[month]} {year} non eri in elenco. Scegli un altro mese:</div>
+      <div style={{display:"flex",gap:8,maxWidth:340,margin:"0 auto 16px"}}>
+        {[
+          {val:year,set:setYear,opts:Array.from({length:todayY-2023+3},(_,i)=>({v:2023+i,l:2023+i}))},
+          {val:month,set:setMonth,opts:MONTHS.map((m,i)=>({v:i,l:m}))},
+        ].map((s,i)=>(
+          <select key={i} value={s.val} onChange={e=>s.set(+e.target.value)}
+            style={{flex:1,background:"var(--cp-bg2)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",padding:"10px 8px",borderRadius:8,fontSize:15,fontFamily:"inherit"}}>
+            {s.opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}
+          </select>
+        ))}
+      </div>
+      <button onClick={()=>{ setYear(todayY); setMonth(todayM); setDay(todayD); }} style={{background:"var(--cp-bg2)",color:"#4ade80",border:"1px solid var(--cp-border)",borderRadius:8,padding:"10px 16px",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginRight:8}}>Torna a oggi</button>
+      <button onClick={onLock} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid var(--cp-border)",borderRadius:8,padding:"10px 16px",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Esci</button>
     </div>
   );
 
@@ -1693,15 +1742,6 @@ export default function App() {
     localStorage.setItem("cassapro_dipid_migrated","1");
   }, []);
 
-  // Migrazione: se esistono PIN dipendenti (impostati con 4 cifre), li rimuove
-  // e mostra avviso al prossimo accesso admin
-  useEffect(() => {
-    const dipPINs = Object.keys(localStorage).filter(k=>k.startsWith(DIP_PIN_PREFIX));
-    if (dipPINs.length > 0 && !localStorage.getItem("cassapro_pin_migrated_v3")) {
-      dipPINs.forEach(k => localStorage.removeItem(k));
-      localStorage.setItem("cassapro_pin_migrated_v3", "1");
-    }
-  }, []);
   const [pinScreen, setPinScreen] = useState(() => {
     const s = getSession();
     if (s) return null;
@@ -1714,7 +1754,10 @@ export default function App() {
   });
   const [currentDipIdx, setCurrentDipIdx] = useState(() => {
     const s = getSession();
-    return s ? (s.dipIdx ?? null) : null;
+    if (!s || s.dipIdx == null) return null;
+    if (typeof s.dipIdx === "string") return s.dipIdx;
+    const o = new Date(), d = personaleDelMese(all, o.getFullYear(), o.getMonth()).dipendenti[s.dipIdx]; // sessione vecchia: posizione → ID
+    return d ? String(dipId(d, s.dipIdx)) : null;
   });
   const [pinMode, setPinMode] = useState(null);
   const [pinModeTarget, setPinModeTarget] = useState(null); // idx dipendente per setup PIN
@@ -1829,6 +1872,17 @@ export default function App() {
   };
   const [month, setMonth] = useState(now.getMonth());
   const [day, setDay] = useState(now.getDate());
+  // App rimasta aperta oltre mezzanotte: lo dico, senza cambiare giorno da solo (magari stai chiudendo la cassa di ieri)
+  const isoData = (d) => dk(d.getFullYear(), d.getMonth(), d.getDate());
+  useEffect(() => { const mx = dim(year, month); if (day > mx) setDay(mx); }, [year, month, day]); // dal 31 a un mese più corto
+  const giornoAperto = useRef(isoData(now));
+  const [oggiVero, setOggiVero] = useState(() => isoData(now));
+  useEffect(() => {
+    const agg = () => setOggiVero(isoData(new Date()));
+    const t = setInterval(agg, 60000);
+    document.addEventListener("visibilitychange", agg); window.addEventListener("focus", agg);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", agg); window.removeEventListener("focus", agg); };
+  }, []); // eslint-disable-line
   const [tab, setTab] = useState("incassi");
   const [showSettings, setShowSettings] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -1849,15 +1903,29 @@ export default function App() {
   const [restoreStatus, setRestoreStatus] = useState("");
   const [notaOpen, setNotaOpen] = useState(false);
 
-  const handleDriveSave = async () => {
+  const DRIVE_SYNC_KEY = "cassapro_drive_sync"; // versione di Drive che questo telefono conosce
+  const [driveData, setDriveData] = useState("");
+  const [copiaC, setCopiaC] = useState(() => !!localStorage.getItem(COPIA_KEY));
+  const segnaSync = (t) => {
+    localStorage.setItem("cassapro_last_backup", new Date().toISOString());
+    if (t) localStorage.setItem(DRIVE_SYNC_KEY, t);
+  };
+  const handleDriveSave = async (forza) => {
     setDriveStatus("syncing");
     try {
       const token = await gdriveAuth();
-      const dataStr = JSON.stringify(all, null, 2);
-      const fileId = await gdriveFindFile(token);
-      await gdriveSave(token, dataStr, fileId);
-      localStorage.setItem("cassapro_last_backup", new Date().toISOString());
-      localStorage.setItem("cassapro_drive_fileid", fileId||"new");
+      const file = await gdriveFindFile(token);
+      // Su Drive c'è un salvataggio più recente fatto da un altro dispositivo? Chiedo prima di coprirlo
+      if (file && forza !== true) {
+        const noto = localStorage.getItem(DRIVE_SYNC_KEY);
+        const rif = noto ? new Date(noto).getTime() : new Date(localStorage.getItem("cassapro_last_backup") || 0).getTime() + 120000;
+        if (new Date(file.modifiedTime).getTime() > rif) {
+          setDriveData(new Date(file.modifiedTime).toLocaleString("it-IT", { dateStyle:"short", timeStyle:"short" }));
+          setDriveStatus("confirm_save"); return;
+        }
+      }
+      const r = await gdriveSave(token, JSON.stringify(all, null, 2), file?.id);
+      segnaSync(r.modifiedTime);
       setDriveStatus("ok");
       setTimeout(() => setDriveStatus(""), 3000);
     } catch(e) {
@@ -1865,6 +1933,12 @@ export default function App() {
       setDriveStatus("error");
       setTimeout(() => setDriveStatus(""), 4000);
     }
+  };
+  const sostituisciDati = (nuovi) => {
+    if (!datiValidi(nuovi)) throw new Error("Backup non valido");
+    copiaPrima(); setCopiaC(!!localStorage.getItem(COPIA_KEY));
+    const d = normDecimals(nuovi);
+    setAll(d); persist(d);
   };
 
   const handleDriveLoad = async () => {
@@ -1875,12 +1949,10 @@ export default function App() {
     setDriveStatus("syncing");
     try {
       const token = await gdriveAuth();
-      const fileId = await gdriveFindFile(token);
-      if (!fileId) { setDriveStatus("nobackup"); setTimeout(()=>setDriveStatus(""),3000); return; }
-      const imported = await gdriveLoad(token, fileId);
-      setAll(imported);
-      persist(imported);
-      localStorage.setItem("cassapro_last_backup", new Date().toISOString());
+      const file = await gdriveFindFile(token);
+      if (!file) { setDriveStatus("nobackup"); setTimeout(()=>setDriveStatus(""),3000); return; }
+      sostituisciDati(await gdriveLoad(token, file.id));
+      segnaSync(file.modifiedTime);
       setDriveStatus("ok");
       setTimeout(() => setDriveStatus(""), 3000);
     } catch(e) {
@@ -1899,7 +1971,7 @@ export default function App() {
   const aggi = all[MKEY] || emptyAggiMese();
   const versamenti = all[VKEY] || [];
 
-  const save = (updated) => { setAll(updated); persist(updated); setFlash(true); setTimeout(()=>setFlash(false),1200); };
+  const save = (updated) => { setAll(updated); if (persist(updated)) { setFlash(true); setTimeout(()=>setFlash(false),1200); } };
 
   const upd = (f, v) => {
     const updatedDay = {...today, [f]: v};
@@ -1919,6 +1991,20 @@ export default function App() {
     }
     save(updated);
   };
+
+  // Dopo uno o più giorni di chiusura "Ieri" resta vuoto: propongo l'ultimo "Domani" lasciato
+  const riprese = [["PF","pf_ieri","pf_domani"],["Monete","monete_oggi","monete_domani"],["Debiti","debiti_oggi","debiti_domani"]].map(([nome,fi,fd]) => {
+    if (String(today[fi] ?? "").trim() !== "") return null;
+    for (let i = 1; i <= 45; i++) {
+      const dt = new Date(year, month, day - i);
+      const g = all[dk(dt.getFullYear(), dt.getMonth(), dt.getDate())];
+      if (!g) continue;
+      if (String(g[fd] ?? "").trim() !== "") return n(g[fd]) ? { nome, fi, val:g[fd], data:`${dt.getDate()}/${dt.getMonth()+1}` } : null;
+      if (isIncassoDay(g)) return null; // giorno lavorato senza "Domani": non invento
+    }
+    return null;
+  }).filter(Boolean);
+  const applicaRiprese = () => save({...all, [KEY]: {...today, ...Object.fromEntries(riprese.map(r=>[r.fi, r.val]))}});
 
   const updSpesa = (i,f,v) => { const sp=[...(today.spese||[])]; sp[i]={...sp[i],[f]:v}; upd("spese",sp); };
   const addSpesa = () => upd("spese",[...(today.spese||[]),emptySpesa()]);
@@ -1962,7 +2048,7 @@ export default function App() {
   };
   const delDipendente = (i) => {
     const dips = (personale.dipendenti||[]).filter((_,j)=>j!==i);
-    savePers({...personale, dipendenti: dips});
+    savePers({...personale, dipendenti: dips, svuotato: dips.length === 0});
   };
 
   const presKey = (dipIdx, d) => { const id = dipId((personale.dipendenti||[])[dipIdx], dipIdx); return `${id}_${year}_${String(month+1).padStart(2,"0")}_${String(d).padStart(2,"0")}`; };
@@ -1995,16 +2081,21 @@ export default function App() {
     if (!d||!m||!y) return null;
     const data = new Date(y,m-1,d);
     data.setHours(0,0,0,0);
-    return Math.ceil((data-oggi)/(1000*60*60*24));
+    return Math.round((data-oggi)/(1000*60*60*24));
   };
   const promemoria = [];
   // Stipendi dipendenti
-  (personale.dipendenti||[]).forEach(dip => {
-    if (!dip.data_pagamento || !dip.nome) return;
-    const diff = diffGiorni(dip.data_pagamento);
-    if (diff !== null && diff <= 7) {
+  // (guardo il mese di oggi e quello prima, qualunque mese sia aperto sullo schermo)
+  const vistiStip = new Set();
+  [[oggi.getFullYear(), oggi.getMonth()], [new Date(oggi.getFullYear(), oggi.getMonth()-1, 1).getFullYear(), (oggi.getMonth()+11)%12]].forEach(([yy, mm]) => {
+    personaleDelMese(all, yy, mm).dipendenti.forEach(dip => {
+      if (!dip.data_pagamento || !dip.nome) return;
+      const chiave = dip.nome + dip.data_pagamento;
+      const diff = diffGiorni(dip.data_pagamento);
+      if (diff === null || diff > 7 || diff < -7 || vistiStip.has(chiave)) return;
+      vistiStip.add(chiave);
       promemoria.push({ tipo: diff < 0 ? "scaduto" : diff === 0 ? "oggi" : "presto", testo: `Stipendio ${dip.nome}`, data: dip.data_pagamento, diff });
-    }
+    });
   });
   // Promemoria backup
   const lastBackup = localStorage.getItem("cassapro_last_backup");
@@ -2172,17 +2263,21 @@ export default function App() {
         if (localStorage.getItem(k) === hash) {
           const id = k.replace(DIP_PIN_PREFIX,"");
           // Risolve ID -> indice nel mese corrente
-          const dips = personaleDelMese(all, year, month).dipendenti;
-          const idx = dips.findIndex((d,i)=>dipId(d,i)===id);
-          return idx;
+          const o = new Date();
+          const dips = personaleDelMese(all, o.getFullYear(), o.getMonth()).dipendenti;
+          const idx = dips.findIndex((d,i)=>String(dipId(d,i))===id);
+          if (idx >= 0) return idx;
         }
       }
       return -1;
     };
     const handleSuccessDip = (idx) => {
       setCurrentRole("dipendente");
-      setCurrentDipIdx(idx);
-      setSession("dipendente", idx);
+      const o = new Date(), d = personaleDelMese(all, o.getFullYear(), o.getMonth()).dipendenti[idx];
+      const id = String(dipId(d, idx)); // l'ID non cambia mai, la posizione in lista sì
+      setYear(o.getFullYear()); setMonth(o.getMonth()); setDay(o.getDate());
+      setCurrentDipIdx(id);
+      setSession("dipendente", id);
       setPinScreen(null);
     };
     return <PINScreen mode="unlock" role="dipendente"
@@ -2217,7 +2312,7 @@ export default function App() {
       personale={personaleDelMese(all, year, month)}
       onSave={(updated) => { const u={...all,[pk(year,month)]:updated}; setAll(u); persist(u); }}
       onLock={() => { clearSession(); setCurrentRole(null); setCurrentDipIdx(null); setPinScreen("choose_role"); }}
-      MONTHS={MONTHS} dim={dim} dk={dk} dipIdx={currentDipIdx}/>;
+      MONTHS={MONTHS} dim={dim} dk={dk} dipIdx={personaleDelMese(all, year, month).dipendenti.findIndex((d,i)=>String(dipId(d,i))===currentDipIdx)}/>;
   }
 
   return (
@@ -2286,6 +2381,12 @@ export default function App() {
         </div>
       </div>
 
+      {oggiVero!==giornoAperto.current&&KEY===giornoAperto.current&&(
+        <button onClick={()=>{ const [a,b,c]=oggiVero.split("-").map(Number); giornoAperto.current=oggiVero; setYear(a); setMonth(b-1); setDay(c); }}
+          style={{display:"block",width:"100%",background:"#422006",color:"#fbbf24",border:"none",borderBottom:"1px solid #fbbf24",padding:"11px 12px",fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",lineHeight:1.4}}>
+          🌙 È iniziato un nuovo giorno: stai ancora scrivendo sul {day} {MONTHS[month]}. Tocca qui per passare a oggi.
+        </button>
+      )}
       {/* ── PROMEMORIA BANNER ── */}
       {promemoria.length > 0 && (
         <div style={{background:"#1a0a00",borderBottom:"1px solid #7c2d12",padding:"10px 16px"}}>
@@ -2441,7 +2542,7 @@ export default function App() {
           const aggi = all[mk(year,mi)]||{};
           aggiBar = AGGI_BAR_VOCI.reduce((s,v)=>(aggi[v]||[]).reduce((ss,a)=>ss+n(a.importo),s),0);
           aggiTab = AGGI_TAB_VOCI.reduce((s,v)=>(aggi[v]||[]).reduce((ss,a)=>ss+n(a.importo),s),0);
-          const hasData = mov!==0||guad!==0;
+          const hasData = mov!==0||guad!==0||aggiBar+aggiTab!==0;
           return { mName, mi, mov, guad, versato, aggi:aggiBar+aggiTab, hasData,
             spCont, spEle, spTot:spCont+spEle, spMerceCont, spFissoCont, spMerceEle, spFissoEle };
         });
@@ -2894,6 +2995,12 @@ export default function App() {
                   <b style={{color:"var(--cp-text)"}}>Domani</b> = quanto lasci stasera → si <b style={{color:"#f87171"}}>sottrae</b> e va automaticamente come "Ieri" di domani
                 </div>
               </div>
+              {riprese.length>0&&(
+                <button onClick={applicaRiprese}
+                  style={{width:"100%",background:"var(--cp-bg2)",color:"#fbbf24",border:"2px solid #fbbf24",borderRadius:10,padding:12,fontSize:13.5,fontWeight:800,cursor:"pointer",fontFamily:"inherit",marginBottom:10,lineHeight:1.4}}>
+                  ↩︎ Riprendi quanto lasciato: {riprese.map(r=>`${r.nome} ${eur(r.val)} (dal ${r.data})`).join(" · ")}
+                </button>
+              )}
               {[
                 {title:"Portafoglio (PF)",accent:"#60a5fa",fIeri:"pf_ieri",fDom:"pf_domani",diff:calc.pf_diff},
                 {title:"Monete Extra",accent:"#fbbf24",fIeri:"monete_oggi",fDom:"monete_domani",diff:calc.monete_diff},
@@ -3016,7 +3123,7 @@ export default function App() {
             {/* ── VERSAMENTI ── */}
             {tab==="versamenti"&&<>
               <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>
-                <Stat label="Mov. accumulato (fino ad oggi)" val={eur(cassaOggi)} accent="#60a5fa" big/>
+                <Stat label="Mov. accumulato (fino ad oggi)" val={eur(cassaOggi+totVersati)} accent="#60a5fa" big/>
                 <Stat label="Totale versato" val={eur(totVersati)} accent="#f87171"/>
                 <Stat label="Cassa residua" val={eur(cassaOggi)} accent={cassaOggi>=0?"#4ade80":"#f87171"} big/>
               </div>
@@ -3150,7 +3257,7 @@ export default function App() {
                 const dip = (personale.dipendenti||[])[selDip];
                 if (!dip) { setSelDip(null); return null; }
                 const mens = calcMensile(selDip);
-                const tariffa = n(dip.ore_mensili)>0 ? n(dip.stipendio)/n(dip.ore_mensili) : 0;
+                const tariffa = oreContratto(dip.ore_mensili)>0 ? n(dip.stipendio)/oreContratto(dip.ore_mensili) : 0;
                 return (<>
                   {/* Header con freccia back */}
                   <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
@@ -3250,9 +3357,9 @@ export default function App() {
                         : <Fld label="Turni mensili totali" val={dip.turni_mensili} set={v=>updDipendente(selDip,"turni_mensili",v)}/>
                       }
                     </Row>
-                    {(dip.ruolo||"bar")==="bar"&&n(dip.ore_mensili)>0&&(
+                    {(dip.ruolo||"bar")==="bar"&&oreContratto(dip.ore_mensili)>0&&(
                       <div style={{fontSize:12.5,color:"var(--cp-text3)",marginBottom:8}}>
-                        Compenso orario: <b style={{color:"#60a5fa"}}>{eur(n(dip.stipendio)/n(dip.ore_mensili))}/ora</b>
+                        Compenso orario: <b style={{color:"#60a5fa"}}>{eur(n(dip.stipendio)/oreContratto(dip.ore_mensili))}/ora</b>
                       </div>
                     )}
                     {(dip.ruolo||"bar")==="risto"&&n(dip.turni_mensili)>0&&(
@@ -3268,8 +3375,8 @@ export default function App() {
                   {/* RIEPILOGO MESE */}
                   <Block title={"Riepilogo "+MONTHS[month]+" "+year} accent="#4ade80">
                     {(dip.ruolo||"bar")==="bar" ? (<>
-                      <RRow label="Ore lavorate" val={fmtOre(mens.ore)+(n(dip.ore_mensili)>0?` su ${n(dip.ore_mensili)}h`:"")} color="#4ade80"/>
-                      {n(dip.ore_mensili)<=0&&<div style={{fontSize:12.5,color:"#f87171",fontWeight:700,padding:"4px 0"}}>⚠️ Inserisci le "Ore mensili" da contratto: senza, la paga oraria non si può calcolare.</div>}
+                      <RRow label="Ore lavorate" val={fmtOre(mens.ore)+(oreContratto(dip.ore_mensili)>0?` su ${oreContratto(dip.ore_mensili)}h`:"")} color="#4ade80"/>
+                      {oreContratto(dip.ore_mensili)<=0&&<div style={{fontSize:12.5,color:"#f87171",fontWeight:700,padding:"4px 0"}}>⚠️ Inserisci le "Ore mensili" da contratto: senza, la paga oraria non si può calcolare.</div>}
                       <RRow label="Compenso orario" val={eur(mens.compensoUnitario)+"/ora"} color="#60a5fa"/>
                       <RRow label="Paga ordinaria" val={eur(mens.paga)} color="#4ade80"/>
                     </>) : (<>
@@ -3827,15 +3934,28 @@ export default function App() {
               <div style={{background:"var(--cp-bg3)",borderRadius:10,padding:12,marginTop:8,border:"1px solid #1e3a5f"}}>
                 <div style={{fontSize:11.5,color:"#60a5fa",fontWeight:800,letterSpacing:1,marginBottom:10}}>☁️ SYNC GOOGLE DRIVE</div>
                 <div style={{display:"flex",gap:8}}>
-                  <button onClick={handleDriveSave} disabled={driveStatus==="syncing"}
+                  <button onClick={()=>handleDriveSave()} disabled={driveStatus==="syncing"||driveStatus==="confirm_save"}
                     style={{flex:1,background:"var(--cp-bg2)",color:"#4ade80",border:"1px solid #166534",borderRadius:8,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
-                    {driveStatus==="syncing"?"⏳ Salvataggio...":driveStatus==="ok"?"✅ Salvato!":driveStatus==="error"?"❌ Errore":"☁️ Salva su Drive"}
+                    {driveStatus==="syncing"?"⏳ Salvataggio...":driveStatus==="ok"?"✅ Fatto!":driveStatus==="error"?"❌ Errore, non salvato":"☁️ Salva su Drive"}
                   </button>
                   <button onClick={handleDriveLoad} disabled={driveStatus==="syncing"||driveStatus==="confirm_load"}
                     style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                     {driveStatus==="syncing"?"⏳ Caricamento...":driveStatus==="nobackup"?"❌ Nessun backup":"📥 Carica da Drive"}
                   </button>
                 </div>
+                {driveStatus==="confirm_save"&&(
+                  <div style={{background:"var(--cp-bg2)",border:"1px solid #f97316",borderRadius:10,padding:12,marginTop:10}}>
+                    <div style={{fontSize:13,color:"#f97316",marginBottom:10,fontWeight:700,lineHeight:1.4}}>
+                      ⚠️ Su Drive c'è un salvataggio più recente ({driveData}), fatto da un altro dispositivo. Se continui lo copri con i dati di questo.
+                    </div>
+                    <div style={{display:"flex",gap:8}}>
+                      <button onClick={()=>handleDriveSave(true)}
+                        style={{flex:1,background:"var(--cp-bg4)",color:"#f87171",border:"1px solid var(--cp-border)",borderRadius:7,padding:9,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>Sovrascrivi</button>
+                      <button onClick={()=>setDriveStatus("")}
+                        style={{flex:1,background:"var(--cp-border)",color:"var(--cp-text2)",border:"none",borderRadius:7,padding:9,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Annulla</button>
+                    </div>
+                  </div>
+                )}
                 {/* Conferma caricamento Drive — inline, funziona su mobile */}
                 {driveStatus==="confirm_load"&&(
                   <div style={{background:"var(--cp-bg2)",border:"1px solid #f97316",borderRadius:10,padding:12,marginTop:10}}>
@@ -3865,9 +3985,7 @@ export default function App() {
                   const reader = new FileReader();
                   reader.onload = (ev) => {
                     try {
-                      const imported = JSON.parse(ev.target.result);
-                      setAll(imported);
-                      persist(imported);
+                      sostituisciDati(JSON.parse(ev.target.result));
                       setRestoreStatus("ok");
                       setTimeout(()=>setRestoreStatus(""),3000);
                     } catch {
@@ -3876,8 +3994,15 @@ export default function App() {
                     }
                   };
                   reader.readAsText(file);
+                  e.target.value = ""; // permette di riscegliere lo stesso file
                 }}/>
               </label>
+              {copiaC&&(
+                <button onClick={()=>{ try { const c=JSON.parse(localStorage.getItem(COPIA_KEY)); if(datiValidi(c)&&window.confirm("Tornare ai dati che avevi prima dell'ultimo caricamento?")) sostituisciDati(c); } catch {} }}
+                  style={{width:"100%",background:"transparent",color:"var(--cp-text3)",border:"1px dashed var(--cp-border2)",borderRadius:10,padding:11,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
+                  ↩︎ Torna ai dati di prima dell'ultimo caricamento
+                </button>
+              )}
             </>}
 
           </div>
