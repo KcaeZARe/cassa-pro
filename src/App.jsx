@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 
 // ── PIN SYSTEM v2 — ADMIN + DIPENDENTE ─────────────────────
 const ADMIN_PIN_KEY    = "cassapro_pin_admin_hash";
@@ -895,6 +895,19 @@ const emptyDay = () => ({
 });
 const dbk = () => "debiti_clienti"; // chiave globale debiti clienti
 
+// Categoria di una spesa. "stipendio" = pagamento fatto a un dipendente (tab Personale)
+const tipoSpesa = (x) => x?.tipo === "fisso" ? "fisso" : x?.tipo === "stipendio" ? "stipendio" : "merce";
+const NOME_TIPO = { merce:"🛒 Merce", fisso:"🏢 Costi fissi", stipendio:"👤 Stipendi" };
+// Pagamenti già fatti a un dipendente per le ore di un certo mese.
+// Sono spese normali, salvate nel giorno in cui hai pagato, con un riferimento a dipendente e mese.
+const pagamentiDip = (all, id, y, m) => {
+  const righe = [];
+  Object.keys(all).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().forEach(k => (all[k]?.spese || []).forEach((x, i) => {
+    if (x.stip && String(x.stip.id) === String(id) && x.stip.y === y && x.stip.m === m) righe.push({ k, i, cont: n(x.contante), ele: n(x.elettronico) });
+  }));
+  const cont = righe.reduce((a, r) => a + r.cont, 0), ele = righe.reduce((a, r) => a + r.ele, 0);
+  return { righe, cont, ele, tot: cont + ele };
+};
 const emptySpesa = () => ({ dove:"", tipo:"merce", contante:"", elettronico:"", nota:"" });
 const emptyVersamento = () => ({ importo:"", data:"", nota:"" });
 const AGGI_LABEL = {
@@ -1013,17 +1026,17 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
 
   // ── Foglio 5: PERSONALE ──
   const personale = personaleDelMese(all, year, month);
-  const persHeaders = ["Dipendente","Stipendio Base","Ore/Turni Contratto","Ore/Turni Lavorati","Paga Ordinaria","Straordinari","Anticipi","TOTALE DA PAGARE","Data Pagamento"];
+  const persHeaders = ["Dipendente","Stipendio Base","Ore/Turni Contratto","Ore/Turni Lavorati","Paga Ordinaria","Straordinari","Anticipi","TOTALE DA PAGARE","Pagato Contanti","Pagato Bonifico","Resta da pagare","Data Pagamento"];
   const persRows = (personale.dipendenti || []).map((dip, idx) => {
-    const c = pagaMese(dip, idx, personale, year, month);
+    const c = pagaMese(dip, idx, personale, year, month), pg = pagamentiDip(all, dipId(dip, idx), year, month);
     const risto = (dip.ruolo || "bar") === "risto";
     return [dip.nome||`Dip.#${idx+1}`, n(dip.stipendio), risto ? n(dip.turni_mensili) : oreContratto(dip.ore_mensili),
       risto ? c.turni : +c.ore.toFixed(2),
       +c.paga.toFixed(2), +c.straordinari.toFixed(2), +c.anticipi.toFixed(2),
-      +c.totale.toFixed(2), dip.data_pagamento||""];
+      +c.totale.toFixed(2), pg.cont, pg.ele, +(c.totale - pg.tot).toFixed(2), dip.data_pagamento||""];
   });
   const ws5 = XLSX.utils.aoa_to_sheet([persHeaders, ...persRows]);
-  ws5["!cols"] = [18,14,16,14,14,14,10,18,16].map(wch => ({ wch }));
+  ws5["!cols"] = [18,14,16,14,14,14,10,18,14,14,14,16].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(wb, ws5, "Personale");
 
   // ── Foglio 6: RIEPILOGO MESE ──
@@ -1035,7 +1048,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
     movMensile += c.movimento; mGuadagno += c.guadagno; totSpeseEl += c.spese_ele;
   }
   const totVersati = versamenti.reduce((s,v)=>s+n(v.importo),0);
-  const totStipendi = persRows.reduce((s,r)=>s+r[4]+r[5],0); // paga + straordinari
+  const totStipendi = riepilogoMese(all, year, month).stipendi; // solo quelli pagati, già dentro le spese
   const riepilogoData = [
     ["RIEPILOGO", `${MONTHS[month].toUpperCase()} ${year}`],
     [],
@@ -1051,9 +1064,9 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
     ["Versato in banca/cassa", totVersati],
     ["Spese elettroniche del mese", totSpeseEl],
     [],
-    ["Stipendi dipendenti", totStipendi],
+    ["di cui stipendi pagati (già tolti dal guadagno)", totStipendi],
     [],
-    ["UTILE STIMATO (guad.+aggi−stipendi)", mGuadagno + totAggiBar + totAggiTab - totStipendi],
+    ["UTILE DEL MESE (guadagno+aggi)", mGuadagno + totAggiBar + totAggiTab],
   ];
   const ws6 = XLSX.utils.aoa_to_sheet(riepilogoData);
   ws6["!cols"] = [{ wch: 30 }, { wch: 16 }];
@@ -1070,20 +1083,21 @@ const exportExcelAnno = async (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_
   const wb = XLSX.utils.book_new();
 
   // Foglio riepilogo annuale
-  const riepRows = [["Mese","Movimento","Guadagno","Aggi","Guad+Aggi","Versato","Spese Tot","Merce Cont","Fissi Cont","Merce Ele","Fissi Ele"]];
+  const riepRows = [["Mese","Movimento","Guadagno","Aggi","Guad+Aggi","Versato","Spese Tot","Merce Cont","Fissi Cont","Merce Ele","Fissi Ele","Stipendi Cont","Stipendi Bonifico"]];
   let totMov=0,totGuad=0,totAggi=0,totVers=0,totSp=0;
 
   MONTHS.forEach((mName, mi) => {
     const mDays = dim(year, mi);
-    let mov=0,guad=0,versato=0,aggiTot=0,spTot=0,spMerceCont=0,spFissoCont=0,spMerceEle=0,spFissoEle=0;
+    let mov=0,guad=0,versato=0,aggiTot=0,spTot=0,spMerceCont=0,spFissoCont=0,spMerceEle=0,spFissoEle=0,spStipCont=0,spStipEle=0;
     for (let d=1; d<=mDays; d++) {
       const dd = all[dk(year,mi,d)];
       if (!isRealDay(dd)) continue; // come nell'app: niente giorni con solo PF precompilato
       const c = calcConta(dd);
       mov+=c.movimento; guad+=c.guadagno; spTot+=c.spese_tot;
       (dd.spese||[]).forEach(s=>{
-        const tipo=s.tipo==="fisso"?"fisso":"merce";
-        if(tipo==="merce"){spMerceCont+=n(s.contante);spMerceEle+=n(s.elettronico);}
+        const tipo=tipoSpesa(s);
+        if(tipo==="stipendio"){spStipCont+=n(s.contante);spStipEle+=n(s.elettronico);}
+        else if(tipo==="merce"){spMerceCont+=n(s.contante);spMerceEle+=n(s.elettronico);}
         else{spFissoCont+=n(s.contante);spFissoEle+=n(s.elettronico);}
       });
     }
@@ -1092,7 +1106,7 @@ const exportExcelAnno = async (year, all, MONTHS, dim, dk, vk, mk, pk, AGGI_BAR_
     const aggi = all[mk(year,mi)]||{};
     aggiTot = [...AGGI_BAR_VOCI,...AGGI_TAB_VOCI].reduce((s,v)=>(aggi[v]||[]).reduce((ss,a)=>ss+n(a.importo),s),0);
     totMov+=mov; totGuad+=guad; totAggi+=aggiTot; totVers+=versato; totSp+=spTot;
-    riepRows.push([mName,mov,guad,aggiTot,guad+aggiTot,versato,spTot,spMerceCont,spFissoCont,spMerceEle,spFissoEle]);
+    riepRows.push([mName,mov,guad,aggiTot,guad+aggiTot,versato,spTot,spMerceCont,spFissoCont,spMerceEle,spFissoEle,spStipCont,spStipEle]);
 
     // Foglio per ogni mese con dati
     if (mov!==0||guad!==0) {
@@ -1153,7 +1167,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — L2 color oro";
+const APP_VERSION = "01.01.2027 — stipendi pagati";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1194,7 +1208,7 @@ const cassaInizioMese = (all, y, m) => {
 };
 const riepilogoMese = (all, y, m) => {
   const giorni = [], spese = [];
-  const t = { bar:0, pos:0, risto:0, art:0, spese:0, speseCont:0, speseEle:0, merce:0, fisso:0, mov:0, guad:0, aperti:0 };
+  const t = { bar:0, pos:0, risto:0, art:0, spese:0, speseCont:0, speseEle:0, merce:0, fisso:0, stipendio:0, mov:0, guad:0, aperti:0 };
   for (let d = 1; d <= dim(y, m); d++) {
     const dd = all[dk(y, m, d)];
     if (!isRealDay(dd)) continue;
@@ -1206,7 +1220,7 @@ const riepilogoMese = (all, y, m) => {
     t.speseCont += c.spese_cont; t.speseEle += c.spese_ele; if (inc) t.aperti++;
     (dd.spese || []).forEach(x => {
       const imp = n(x.contante) + n(x.elettronico); if (!imp) return;
-      const tipo = x.tipo === "fisso" ? "fisso" : "merce"; t[tipo] += imp;
+      const tipo = tipoSpesa(x); t[tipo] += imp;
       spese.push({ d, dove: x.dove || "", tipo, cont: n(x.contante), ele: n(x.elettronico), nota: x.nota || "" });
     });
   }
@@ -1219,15 +1233,15 @@ const riepilogoMese = (all, y, m) => {
       aggiRighe.push({ gruppo: gr, voce: aggiLabel(v), periodo: a.periodo || "", imp }); });
   });
   const pers = personaleDelMese(all, y, m);
-  const persRighe = (pers.dipendenti || []).map((dip, i) => ({ nome: dip.nome || `Dipendente ${i + 1}`, risto: (dip.ruolo || "bar") === "risto", c: pagaMese(dip, i, pers, y, m) }));
-  const stipendi = persRighe.reduce((s, r) => s + r.c.paga + r.c.straordinari, 0);
+  const persRighe = (pers.dipendenti || []).map((dip, i) => ({ nome: dip.nome || `Dipendente ${i + 1}`, risto: (dip.ruolo || "bar") === "risto", c: pagaMese(dip, i, pers, y, m), pg: pagamentiDip(all, dipId(dip, i), y, m) }));
+  const stipendi = t.stipendio; // solo quelli pagati davvero: sono già dentro le spese e quindi nel guadagno
   const versRighe = (all[vk(y, m)] || []).filter(v => n(v.importo)).map(v => ({ data: v.data || "", nota: v.nota || "", imp: n(v.importo) }));
   const versato = versRighe.reduce((s, v) => s + v.imp, 0);
   const residuo = cassaInizioMese(all, y, m);
   const incassi = t.bar + t.risto + t.art;
   const migliore = giorni.reduce((b, g) => (g.bar > (b?.bar || 0) ? g : b), null);
   return { y, m, giorni, spese, t, incassi, aggiRighe, aggiBar, aggiTab, aggi: aggiBar + aggiTab, persRighe, stipendi,
-    utile: t.guad + aggiBar + aggiTab - stipendi, versRighe, versato, residuo, cassaFine: residuo + t.mov - versato, migliore };
+    utile: t.guad + aggiBar + aggiTab, versRighe, versato, residuo, cassaFine: residuo + t.mov - versato, migliore };
 };
 // importi per il PDF (i font standard del PDF non hanno il segno "−")
 const pe = (v) => { const x = n(v); if (!x) return "-"; return (x < 0 ? "-" : "") + Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
@@ -1262,11 +1276,9 @@ const pdfRiepilogoMese = async (all, y, m) => {
     ["Bar (POS compreso)", peEur(R.t.bar)], ["   di cui POS", peEur(R.t.pos)],
     ...(R.t.risto ? [["Ristorante", peEur(R.t.risto)]] : []), ...(R.t.art ? [["Articoli tabacchi", peEur(R.t.art)]] : []),
     ["= Totale incassi", peEur(R.incassi), 1],
-    ["- Spese merce", peEur(-R.t.merce)], ["- Costi fissi", peEur(-R.t.fisso)],
+    ["- Spese merce", peEur(-R.t.merce)], ["- Costi fissi", peEur(-R.t.fisso)], ["- Stipendi pagati", peEur(-R.stipendi)],
     ["= GUADAGNO NETTO", peEur(R.t.guad), 1],
     ["+ Aggi bar", peEur(R.aggiBar)], ["+ Aggi tabacchi", peEur(R.aggiTab)],
-    ["= GUADAGNO + AGGI", peEur(R.t.guad + R.aggi), 1],
-    ["- Stipendi maturati", peEur(-R.stipendi)],
     ["= UTILE DEL MESE", peEur(R.utile), 1],
   ], 12, 18, 100);
   const yCassa = tabConto(doc, "Cassa contante", [
@@ -1306,15 +1318,15 @@ const pdfRiepilogoMese = async (all, y, m) => {
       didDrawPage: () => pdfTesta(doc, titolo, 210) });
   };
   sezione("Spese", ["Giorno", "Fornitore", "Tipo", "Contanti", "Elettronico", "Note"],
-    R.spese.map(x => [String(x.d), pdfTxt(x.dove), x.tipo === "fisso" ? "Costo fisso" : "Merce", pe(x.cont), pe(x.ele), pdfTxt(x.nota)]),
+    R.spese.map(x => [String(x.d), pdfTxt(x.dove), { fisso:"Costo fisso", stipendio:"Stipendio", merce:"Merce" }[x.tipo], pe(x.cont), pe(x.ele), pdfTxt(x.nota)]),
     ["", "TOTALE", "", pe(R.t.speseCont), pe(R.t.speseEle), ""], { 3: { halign: "right" }, 4: { halign: "right" } });
   sezione("Aggi", ["Gruppo", "Voce", "Periodo", "Importo"],
     R.aggiRighe.map(a => [a.gruppo, pdfTxt(a.voce), pdfTxt(a.periodo), pe(a.imp)]),
     ["", "TOTALE", "", pe(R.aggi)], { 3: { halign: "right" } });
-  sezione("Personale", ["Dipendente", "Ore / turni", "Paga ordinaria", "Straordinari", "Anticipi", "Da pagare"],
-    R.persRighe.map(r => [pdfTxt(r.nome), r.risto ? `${r.c.turni} turni` : fmtOre(r.c.ore), pe(r.c.paga), pe(r.c.straordinari), pe(r.c.anticipi), pe(r.c.totale)]),
-    ["TOTALE", "", pe(R.persRighe.reduce((s,r)=>s+r.c.paga,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.straordinari,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.anticipi,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.totale,0))],
-    { 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } });
+  sezione("Personale", ["Dipendente", "Ore / turni", "Paga ordinaria", "Straord.", "Anticipi", "Maturato", "Pagato cont.", "Pagato bon.", "Resta"],
+    R.persRighe.map(r => [pdfTxt(r.nome), r.risto ? `${r.c.turni} turni` : fmtOre(r.c.ore), pe(r.c.paga), pe(r.c.straordinari), pe(r.c.anticipi), pe(r.c.totale), pe(r.pg.cont), pe(r.pg.ele), pe(Math.round((r.c.totale - r.pg.tot) * 100) / 100)]),
+    ["TOTALE", "", pe(R.persRighe.reduce((s,r)=>s+r.c.paga,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.straordinari,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.anticipi,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.totale,0)), pe(R.persRighe.reduce((s,r)=>s+r.pg.cont,0)), pe(R.persRighe.reduce((s,r)=>s+r.pg.ele,0)), pe(Math.round(R.persRighe.reduce((s,r)=>s+r.c.totale-r.pg.tot,0)*100)/100)],
+    { 6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } });
   sezione("Versamenti", ["Data", "Note", "Importo"], R.versRighe.map(v => [pdfTxt(v.data), pdfTxt(v.nota), pe(v.imp)]),
     ["", "TOTALE", pe(R.versato)], { 2: { halign: "right" } });
   const pagine = doc.getNumberOfPages();
@@ -1354,18 +1366,18 @@ const pdfRiepilogoAnno = async (all, y) => {
   const T = mesi.reduce((a, R) => { a.bar += R.t.bar; a.pos += R.t.pos; a.risto += R.t.risto; a.art += R.t.art; a.inc += R.incassi; a.spese += R.t.spese;
     a.merce += R.t.merce; a.fisso += R.t.fisso; a.guad += R.t.guad; a.aggi += R.aggi; a.stip += R.stipendi; a.utile += R.utile; a.mov += R.t.mov; a.vers += R.versato; a.aperti += R.t.aperti; return a; },
     { bar:0, pos:0, risto:0, art:0, inc:0, spese:0, merce:0, fisso:0, guad:0, aggi:0, stip:0, utile:0, mov:0, vers:0, aperti:0 });
-  const head = ["Mese", "Giorni", "Bar", "di cui POS", "Risto", "Art. tab.", "Tot. incassi", "Spese", "Guadagno netto", "Aggi", "Stipendi", "Utile", "Movimento", "Versato"];
-  const body = mesi.map((R, m) => [MONTHS[m], R.t.aperti ? String(R.t.aperti) : "-", pe(R.t.bar), pe(R.t.pos), pe(R.t.risto), pe(R.t.art), pe(R.incassi), pe(R.t.spese), pe(R.t.guad), pe(R.aggi), pe(R.stipendi), pe(R.utile), pe(R.t.mov), pe(R.versato)]);
-  const foot = ["TOTALE", String(T.aperti), pe(T.bar), pe(T.pos), pe(T.risto), pe(T.art), pe(T.inc), pe(T.spese), pe(T.guad), pe(T.aggi), pe(T.stip), pe(T.utile), pe(T.mov), pe(T.vers)];
+  const head = ["Mese", "Giorni", "Bar", "di cui POS", "Risto", "Art. tab.", "Tot. incassi", "Tot. spese", "di cui stipendi", "Guadagno netto", "Aggi", "Utile", "Movimento", "Versato"];
+  const body = mesi.map((R, m) => [MONTHS[m], R.t.aperti ? String(R.t.aperti) : "-", pe(R.t.bar), pe(R.t.pos), pe(R.t.risto), pe(R.t.art), pe(R.incassi), pe(R.t.spese), pe(R.stipendi), pe(R.t.guad), pe(R.aggi), pe(R.utile), pe(R.t.mov), pe(R.versato)]);
+  const foot = ["TOTALE", String(T.aperti), pe(T.bar), pe(T.pos), pe(T.risto), pe(T.art), pe(T.inc), pe(T.spese), pe(T.stip), pe(T.guad), pe(T.aggi), pe(T.utile), pe(T.mov), pe(T.vers)];
   const dx = {}; for (let i = 1; i < head.length; i++) dx[i] = { halign: "right" };
-  dx[8] = { halign: "right", fontStyle: "bold" }; dx[11] = { halign: "right", fontStyle: "bold" };
+  dx[9] = { halign: "right", fontStyle: "bold" }; dx[11] = { halign: "right", fontStyle: "bold" };
   doc.autoTable({ head: [head], body, foot: [foot], startY: 18, margin: { left: 12, right: 12 }, theme: "grid",
     styles: { ...stileTab, fontSize: 8 }, headStyles: testaTab, footStyles: piedeTab, columnStyles: dx, didParseCell: allineaPiede });
   const y0 = doc.lastAutoTable.finalY + 6;
   tabConto(doc, `Conto dell'anno ${y}`, [
     ["Totale incassi (bar + ristorante + art. tabacchi)", peEur(T.inc), 0], ["   di cui POS bar", peEur(T.pos)],
-    ["- Spese merce", peEur(-T.merce)], ["- Costi fissi", peEur(-T.fisso)], ["= GUADAGNO NETTO", peEur(T.guad), 1],
-    ["+ Aggi", peEur(T.aggi)], ["- Stipendi maturati", peEur(-T.stip)], ["= UTILE DELL'ANNO", peEur(T.utile), 1],
+    ["- Spese merce", peEur(-T.merce)], ["- Costi fissi", peEur(-T.fisso)], ["- Stipendi pagati", peEur(-T.stip)], ["= GUADAGNO NETTO", peEur(T.guad), 1],
+    ["+ Aggi", peEur(T.aggi)], ["= UTILE DELL'ANNO", peEur(T.utile), 1],
   ], 12, y0, 130);
   const mesiAperti = mesi.filter(R => R.t.aperti > 0);
   const miglior = mesiAperti.reduce((b, R) => (R.utile > (b?.utile ?? -Infinity) ? R : b), null);
@@ -1742,6 +1754,55 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
   );
 }
 
+// Pagamenti veri di un dipendente, divisi in contanti e bonifico
+function PagaStipendio({ totale, pag, mese, onPaga, onElimina }) {
+  const d = new Date(), oggi = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const [data, setData] = useState(oggi);
+  const [cont, setCont] = useState("");
+  const [boni, setBoni] = useState("");
+  const resta = Math.round((totale - pag.tot) * 100) / 100;
+  const importo = n(cont) + n(boni);
+  const ok = n(cont) >= 0 && n(boni) >= 0 && importo > 0 && /^\d{4}-\d{2}-\d{2}$/.test(data) && data <= oggi;
+  const it = (k) => k.split("-").reverse().join("/");
+  const btn = {flex:1,background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border2)",borderRadius:8,padding:"8px 6px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
+  return (
+    <Block title={"💶 Pagato — "+mese} accent="#f97316">
+      {pag.righe.map(r=>(
+        <div key={r.k+"_"+r.i} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 0",borderBottom:"1px solid var(--cp-border)",fontSize:13}}>
+          <span style={{color:"var(--cp-text3)",fontWeight:700}}>{it(r.k)}</span>
+          <span style={{flex:1,color:"var(--cp-text)",fontWeight:700}}>{[r.cont&&`💵 ${eur(r.cont)}`, r.ele&&`🏦 ${eur(r.ele)}`].filter(Boolean).join("  ")}</span>
+          <button onClick={()=>{ if(window.confirm(`Eliminare il pagamento del ${it(r.k)}?`)) onElimina(r.k, r.i); }} aria-label="Elimina pagamento"
+            style={{background:"#450a0a",color:"#f87171",border:"none",borderRadius:6,padding:"4px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕</button>
+        </div>
+      ))}
+      <RRow label="💵 Pagato in contanti" val={eur(pag.cont)} color="#4ade80"/>
+      <RRow label="🏦 Pagato con bonifico" val={eur(pag.ele)} color="#4ade80"/>
+      <RRow label={resta>=0?"RESTA DA PAGARE":"PAGATO IN PIÙ"} val={eur(Math.abs(resta))} color={resta>0?"#f97316":"#4ade80"} bold/>
+      <div style={{height:10}}/>
+      <Row>
+        <Fld label="💵 Contanti (€)" val={cont} set={setCont}/>
+        <Fld label="🏦 Bonifico (€)" val={boni} set={setBoni}/>
+      </Row>
+      {resta>0&&(
+        <div style={{display:"flex",gap:6,marginBottom:8}}>
+          <button onClick={()=>{ setCont(String(resta)); setBoni(""); }} style={btn}>Tutto in contanti</button>
+          <button onClick={()=>{ setBoni(String(resta)); setCont(""); }} style={btn}>Tutto con bonifico</button>
+        </div>
+      )}
+      <Lbl c="Giorno del pagamento"/>
+      <input type="date" value={data} max={oggi} onChange={e=>setData(e.target.value)}
+        style={{width:"100%",background:"var(--cp-inp)",color:"var(--cp-text)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"8px 10px",fontSize:16,fontWeight:700,boxSizing:"border-box",fontFamily:"inherit",marginBottom:8}}/>
+      <button disabled={!ok} onClick={()=>{ onPaga({data,cont,boni}); setCont(""); setBoni(""); }}
+        style={{width:"100%",background:ok?"#166534":"var(--cp-bg4)",color:ok?"#ffffff":"var(--cp-text4)",border:"none",borderRadius:10,padding:13,fontSize:14,fontWeight:800,cursor:ok?"pointer":"default",fontFamily:"inherit"}}>
+        ✓ Segna pagato{importo>0?` ${eur(importo)}`:""}
+      </button>
+      <div style={{fontSize:11.5,color:"var(--cp-text3)",margin:"8px 0 6px",lineHeight:1.4}}>
+        Conta come spesa nel giorno e nel mese in cui paghi. I contanti escono anche dalla cassa. Un acconto si segna qui, non anche in "Anticipo".
+      </div>
+    </Block>
+  );
+}
+
 export default function App() {
   const now = new Date();
   const [all, setAll] = useState(load);
@@ -2076,6 +2137,15 @@ export default function App() {
     savePers({...personale, dipendenti: dips, svuotato: dips.length === 0});
   };
 
+  // Segna pagato: diventa una spesa del giorno scelto (contanti = esce dalla cassa, bonifico = solo guadagno)
+  const addPagamentoDip = (i, { data, cont, boni }) => {
+    const dip = personale.dipendenti[i], g = all[data] || {};
+    const sp = { ...emptySpesa(), dove: `Stipendio ${dip.nome || `dipendente #${i+1}`}`, tipo: "stipendio", contante: n(cont) ? String(n(cont)) : "", elettronico: n(boni) ? String(n(boni)) : "",
+      nota: `${MONTHS[month]} ${year}`, stip: { id: String(dipId(dip, i)), y: year, m: month } };
+    save({ ...all, [data]: { ...emptyDay(), ...g, spese: [...(g.spese || []), sp] } });
+  };
+  const delPagamentoDip = (k, i) => save({ ...all, [k]: { ...all[k], spese: all[k].spese.filter((_, j) => j !== i) } });
+
   const presKey = (dipIdx, d) => { const id = dipId((personale.dipendenti||[])[dipIdx], dipIdx); return `${id}_${year}_${String(month+1).padStart(2,"0")}_${String(d).padStart(2,"0")}`; };
   const getPresenza = (dipIdx, d) => (personale.presenze||{})[presKey(dipIdx,d)] || emptyPresenza();
   const updPresenza = (dipIdx, d, f, v) => {
@@ -2113,12 +2183,15 @@ export default function App() {
   // (guardo il mese di oggi e quello prima, qualunque mese sia aperto sullo schermo)
   const vistiStip = new Set();
   [[oggi.getFullYear(), oggi.getMonth()], [new Date(oggi.getFullYear(), oggi.getMonth()-1, 1).getFullYear(), (oggi.getMonth()+11)%12]].forEach(([yy, mm]) => {
-    personaleDelMese(all, yy, mm).dipendenti.forEach(dip => {
+    personaleDelMese(all, yy, mm).dipendenti.forEach((dip, di) => {
       if (!dip.data_pagamento || !dip.nome) return;
       const chiave = dip.nome + dip.data_pagamento;
       const diff = diffGiorni(dip.data_pagamento);
       if (diff === null || diff > 7 || diff < -7 || vistiStip.has(chiave)) return;
       vistiStip.add(chiave);
+      const pagato = Object.keys(all).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && (all[k]?.spese||[]).some(x => x.stip && String(x.stip.id) === String(dipId(dip, di)))
+        && Math.abs(diffGiorni(k.split("-").reverse().join("/")) - diff) <= 10);
+      if (pagato) return;
       promemoria.push({ tipo: diff < 0 ? "scaduto" : diff === 0 ? "oggi" : "presto", testo: `Stipendio ${dip.nome}`, data: dip.data_pagamento, diff });
     });
   });
@@ -2188,14 +2261,15 @@ export default function App() {
   const mSpeseCat = monthRows.reduce((acc,x)=>{
     if (!hasRealData(x.data)) return acc;
     (x.data.spese||[]).forEach(s=>{
-      const tipo = s.tipo==="fisso" ? "fisso" : "merce";
+      const tipo = tipoSpesa(s);
+      if (tipo==="stipendio") acc.stip += n(s.contante) + n(s.elettronico);
       acc.contMerce  += tipo==="merce" ? n(s.contante) : 0;
       acc.contFisso  += tipo==="fisso" ? n(s.contante) : 0;
       acc.eleMerce   += tipo==="merce" ? n(s.elettronico) : 0;
       acc.eleFisso   += tipo==="fisso" ? n(s.elettronico) : 0;
     });
     return acc;
-  }, {contMerce:0, contFisso:0, eleMerce:0, eleFisso:0});
+  }, {contMerce:0, contFisso:0, eleMerce:0, eleFisso:0, stip:0});
 
   // ── CONTO DEL MESE: da incassi a utile, passo per passo ──
   const mInc = monthRows.reduce((a,x)=>{
@@ -2206,8 +2280,9 @@ export default function App() {
   const mIncassi     = mInc.bar + mInc.risto + mInc.art;
   const mSpeseMerce  = mSpeseCat.contMerce + mSpeseCat.eleMerce;
   const mSpeseFisse  = mSpeseCat.contFisso + mSpeseCat.eleFisso;
-  const mStipendi    = (personale.dipendenti||[]).reduce((s,_,i)=>{ const c=calcMensile(i); return s + c.paga + c.straordinari; }, 0);
-  const mUtile       = mGuadagno + totAggi - mStipendi;
+  const mStipendi    = mSpeseCat.stip; // solo stipendi pagati: già dentro mGuadagno
+  const mDaPagare    = (personale.dipendenti||[]).reduce((s,dip,i)=> s + Math.max(0, calcMensile(i).totale - pagamentiDip(all, dipId(dip,i), year, month).tot), 0);
+  const mUtile       = mGuadagno + totAggi;
 
   const ContoMese = () => (
     <Block title={"Conto del mese — "+MONTHS[month]+" "+year} accent="#60a5fa">
@@ -2220,18 +2295,16 @@ export default function App() {
       <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>SPESE (contanti + elettroniche)</div>
       <RRow label="− Merce" val={eur(-mSpeseMerce)} color="#f87171"/>
       <RRow label="− Costi fissi" val={eur(-mSpeseFisse)} color="#f87171"/>
+      <RRow label="− Stipendi pagati" val={eur(-mStipendi)} color="#f87171"/>
       <RRow label="= GUADAGNO NETTO (dopo le spese)" val={eur(mGuadagno)} color={ec(mGuadagno)} bold/>
 
       <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>AGGI</div>
       <RRow label="+ Aggi bar" val={eur(totAggiBar)} color="#fbbf24"/>
       <RRow label="+ Aggi tabacchi" val={eur(totAggiTab)} color="#fb923c"/>
-      <RRow label="= GUADAGNO + AGGI" val={eur(mGuadagno+totAggi)} color={ec(mGuadagno+totAggi)} bold/>
-
-      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,margin:"10px 0 2px"}}>PERSONALE</div>
-      <RRow label="− Stipendi maturati (tab Personale)" val={eur(-mStipendi)} color="#f87171"/>
-      <RRow label="= UTILE DEL MESE" val={eur(mUtile)} color={ec(mUtile)} bold/>
+      <RRow label="= UTILE DEL MESE (guadagno + aggi)" val={eur(mUtile)} color={ec(mUtile)} bold/>
+      {mDaPagare>0.005&&<RRow label="Stipendi ancora da pagare (non contati)" val={eur(mDaPagare)} color="var(--cp-text3)"/>}
       <div style={{fontSize:11.5,color:"var(--cp-text4)",margin:"6px 0 4px",lineHeight:1.35}}>
-        Giochi, Lotteria, Servizi e Distributore non sono guadagno: passano solo nel movimento di cassa. Se registri gli stipendi anche tra le Spese, verrebbero contati due volte.
+        Giochi, Lotteria, Servizi e Distributore non sono guadagno: passano solo nel movimento di cassa. Gli stipendi contano solo quando li segni come pagati nel tab Personale: non riscriverli tra le Spese.
       </div>
     </Block>
   );
@@ -2551,15 +2624,16 @@ export default function App() {
         const annualData = MONTHS.map((mName, mi) => {
           const mDays = dim(year, mi);
           let mov=0, guad=0, versato=0, aggiBar=0, aggiTab=0;
-          let spCont=0, spEle=0, spMerceCont=0, spFissoCont=0, spMerceEle=0, spFissoEle=0;
+          let spCont=0, spEle=0, spMerceCont=0, spFissoCont=0, spMerceEle=0, spFissoEle=0, spStipCont=0, spStipEle=0;
           for (let d=1; d<=mDays; d++) {
             const dd = all[dk(year,mi,d)];
             if (hasRealData(dd)) {
               const c=calcConta(dd); mov+=c.movimento; guad+=c.guadagno;
               spCont+=c.spese_cont; spEle+=c.spese_ele;
               (dd.spese||[]).forEach(s=>{
-                const tipo = s.tipo==="fisso"?"fisso":"merce";
-                if(tipo==="merce"){ spMerceCont+=n(s.contante); spMerceEle+=n(s.elettronico); }
+                const tipo = tipoSpesa(s);
+                if(tipo==="stipendio"){ spStipCont+=n(s.contante); spStipEle+=n(s.elettronico); }
+                else if(tipo==="merce"){ spMerceCont+=n(s.contante); spMerceEle+=n(s.elettronico); }
                 else              { spFissoCont+=n(s.contante); spFissoEle+=n(s.elettronico); }
               });
             }
@@ -2571,7 +2645,7 @@ export default function App() {
           aggiTab = AGGI_TAB_VOCI.reduce((s,v)=>(aggi[v]||[]).reduce((ss,a)=>ss+n(a.importo),s),0);
           const hasData = mov!==0||guad!==0||aggiBar+aggiTab!==0;
           return { mName, mi, mov, guad, versato, aggi:aggiBar+aggiTab, hasData,
-            spCont, spEle, spTot:spCont+spEle, spMerceCont, spFissoCont, spMerceEle, spFissoEle };
+            spCont, spEle, spTot:spCont+spEle, spMerceCont, spFissoCont, spMerceEle, spFissoEle, spStipCont, spStipEle };
         });
         const totMov   = annualData.reduce((s,m)=>s+m.mov,0);
         const totGuad  = annualData.reduce((s,m)=>s+m.guad,0);
@@ -2725,6 +2799,10 @@ export default function App() {
                       <span style={{color:"var(--cp-text3)"}}>🏢 Fissi</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpFissoCont)}</span>
                     </div>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginTop:4}}>
+                      <span style={{color:"var(--cp-text3)"}}>👤 Stipendi</span>
+                      <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(annualData.reduce((s,m)=>s+m.spStipCont,0))}</span>
+                    </div>
                   </div>
                   <div style={{background:"var(--cp-bg4)",borderRadius:8,padding:10}}>
                     <div style={{fontSize:10.5,color:"#fb923c",fontWeight:800,marginBottom:6}}>💳 ELETTRONICO</div>
@@ -2735,6 +2813,10 @@ export default function App() {
                     <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
                       <span style={{color:"var(--cp-text3)"}}>🏢 Fissi</span>
                       <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(totSpFissoEle)}</span>
+                    </div>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginTop:4}}>
+                      <span style={{color:"var(--cp-text3)"}}>👤 Stipendi</span>
+                      <span style={{color:"var(--cp-text)",fontWeight:700}}>{eur(annualData.reduce((s,m)=>s+m.spStipEle,0))}</span>
                     </div>
                   </div>
                 </div>
@@ -2820,7 +2902,7 @@ export default function App() {
               <div key={i} style={{background:"var(--cp-bg3)",borderRadius:8,padding:"8px 12px",marginBottom:6,
                 border:"1px solid var(--cp-border)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
-                  <div style={{fontSize:13,fontWeight:700,color:"var(--cp-text)"}}>{s.dove} <span style={{color:"var(--cp-text4)",fontWeight:400}}>({s.tipo==="fisso"?"🏢 Fisso":"🛒 Merce"})</span></div>
+                  <div style={{fontSize:13,fontWeight:700,color:"var(--cp-text)"}}>{s.dove} <span style={{color:"var(--cp-text4)",fontWeight:400}}>({NOME_TIPO[tipoSpesa(s)]})</span></div>
                   <div style={{fontSize:11.5,color:"var(--cp-text4)"}}>{s.data}{s.nota?` — ${s.nota}`:""}</div>
                 </div>
                 <div style={{textAlign:"right",flexShrink:0,marginLeft:8}}>
@@ -3134,6 +3216,7 @@ export default function App() {
                         style={{width:"100%",background:"var(--cp-bg4)",color:"var(--cp-text)",border:"1px solid #1e293b",padding:"9px 10px",borderRadius:7,fontSize:13,fontFamily:"inherit"}}>
                         <option value="merce">🛒 Merce</option>
                         <option value="fisso">🏢 Costo Fisso</option>
+                        {sp.tipo==="stipendio"&&<option value="stipendio">👤 Stipendio</option>}
                       </select>
                     </div>
                   </Row>
@@ -3269,7 +3352,9 @@ export default function App() {
                           Stipendio: {dip.stipendio?`€${dip.stipendio}`:"—"} · Ore: {dip.ore_mensili||"—"}h/mese
                         </div>
                         <div style={{fontSize:12.5,color:"var(--cp-text3)",marginTop:2}}>
-                          Ore lavorate: <b style={{color:"#4ade80"}}>{fmtOre(mens.ore)}</b> · Da pagare: <b style={{color:"#60a5fa"}}>{eur(mens.totale)}</b>
+                          Ore lavorate: <b style={{color:"#4ade80"}}>{fmtOre(mens.ore)}</b> · Maturato: <b style={{color:"#60a5fa"}}>{eur(mens.totale)}</b>
+                          {(()=>{ const pg=pagamentiDip(all,dipId(dip,i),year,month).tot, r=Math.round((mens.totale-pg)*100)/100;
+                            return pg>0&&<div style={{marginTop:2}}>Pagato: <b style={{color:"#4ade80"}}>{eur(pg)}</b>{r>0?<> · Resta: <b style={{color:"#f97316"}}>{eur(r)}</b></>:" ✅"}</div>; })()}
                         </div>
                         {dip.data_pagamento&&<div style={{fontSize:12.5,color:"#f97316",marginTop:2}}>Pagamento: {dip.data_pagamento}</div>}
                       </div>
@@ -3422,8 +3507,11 @@ export default function App() {
                     <RRow label="Straordinari" val={eur(mens.straordinari)} color="#fbbf24"/>
                     <RRow label="− Anticipi" val={eur(-mens.anticipi)} color="#f87171"/>
                     <div style={{height:4}}/>
-                    <RRow label="TOTALE DA PAGARE" val={eur(mens.totale)} color="#60a5fa" bold/>
+                    <RRow label="TOTALE MATURATO" val={eur(mens.totale)} color="#60a5fa" bold/>
                   </Block>
+
+                  <PagaStipendio key={`${dipId(dip,selDip)}_${year}_${month}`} totale={mens.totale} pag={pagamentiDip(all,dipId(dip,selDip),year,month)}
+                    mese={`${MONTHS[month]} ${year}`} onPaga={x=>addPagamentoDip(selDip,x)} onElimina={delPagamentoDip}/>
 
                   {/* PRESENZE GIORNALIERE */}
                   <Block title="Presenze Giornaliere" accent="#a78bfa">
@@ -3822,22 +3910,16 @@ export default function App() {
                 <RRow label="TOTALE SPESE" val={eur(calc.spese_tot)} color="#f87171" bold/>
                 {(today.spese||[]).length>0&&(()=>{
                   const spese = today.spese||[];
-                  const contMerce  = spese.filter(s=>s.tipo==="merce" ||!s.tipo).reduce((s,x)=>s+n(x.contante),0);
-                  const contFisso  = spese.filter(s=>s.tipo==="fisso").reduce((s,x)=>s+n(x.contante),0);
-                  const eleMerce   = spese.filter(s=>s.tipo==="merce" ||!s.tipo).reduce((s,x)=>s+n(x.elettronico),0);
-                  const eleFisso   = spese.filter(s=>s.tipo==="fisso").reduce((s,x)=>s+n(x.elettronico),0);
+                  const somma = (t,f) => spese.filter(x=>tipoSpesa(x)===t).reduce((a,x)=>a+n(x[f]),0);
                   return (<>
                     <div style={{height:8}}/>
-                    {(contMerce>0||contFisso>0)&&<>
-                      <div style={{fontSize:11.5,color:"#f87171",fontWeight:700,margin:"4px 0 4px"}}>💵 CONTANTI</div>
-                      {contMerce>0&&<RRow label="🛒 Merce" val={eur(contMerce)} color="var(--cp-text2)"/>}
-                      {contFisso>0&&<RRow label="🏢 Costi fissi" val={eur(contFisso)} color="var(--cp-text2)"/>}
-                    </>}
-                    {(eleMerce>0||eleFisso>0)&&<>
-                      <div style={{fontSize:11.5,color:"#fb923c",fontWeight:700,margin:"8px 0 4px"}}>💳 ELETTRONICO</div>
-                      {eleMerce>0&&<RRow label="🛒 Merce" val={eur(eleMerce)} color="var(--cp-text2)"/>}
-                      {eleFisso>0&&<RRow label="🏢 Costi fissi" val={eur(eleFisso)} color="var(--cp-text2)"/>}
-                    </>}
+                    {[["contante","💵 CONTANTI","#f87171"],["elettronico","💳 ELETTRONICO","#fb923c"]].map(([f,tit,col])=>{
+                      const righe = Object.keys(NOME_TIPO).map(t=>[t,somma(t,f)]).filter(([,v])=>v>0);
+                      return righe.length>0&&<Fragment key={f}>
+                        <div style={{fontSize:11.5,color:col,fontWeight:700,margin:"6px 0 4px"}}>{tit}</div>
+                        {righe.map(([t,v])=><RRow key={t} label={NOME_TIPO[t]} val={eur(v)} color="var(--cp-text2)"/>)}
+                      </Fragment>;
+                    })}
                   </>);
                 })()}
               </Block>
