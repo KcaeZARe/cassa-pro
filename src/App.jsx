@@ -5,6 +5,7 @@ const ADMIN_PIN_KEY    = "cassapro_pin_admin_hash";
 const DIP_PIN_KEY      = "cassapro_pin_dip_hash"; // legacy, non più usato
 const DIP_PIN_PREFIX   = "cassapro_dip_pin_"; // cassapro_dip_pin_0, _1, ecc.
 const RECOVERY_KEY     = "cassapro_recovery_hash";
+const NOME_LOCALE      = "L2"; // nome mostrato in alto, nella schermata PIN e sulle stampe
 const SESSION_KEY      = "cassapro_session_v2";
 const ATTEMPTS_KEY     = "cassapro_attempts_v2";
 const MAX_ATTEMPTS = 5;
@@ -271,7 +272,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
           border:"1px solid #1e293b",boxShadow:"0 0 60px #4ade8011"}}>
           <div style={{textAlign:"center",marginBottom:28}}>
             <div style={{fontSize:22,fontWeight:900,letterSpacing:3,color:"#f8fafc",
-              fontFamily:"Georgia,'Times New Roman',serif",marginBottom:2}}>La Lanterna</div>
+              fontFamily:"Georgia,'Times New Roman',serif",marginBottom:2}}>{NOME_LOCALE}</div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4}}>CASSA PRO</div>
             <div style={{fontSize:12.5,color:"var(--cp-text4)",letterSpacing:1,marginTop:8}}>CHI SEI?</div>
           </div>
@@ -440,7 +441,7 @@ function PINScreen({ mode, role, onSuccess, onCancel, onSwitchRole, onMatchDip, 
             style={{marginBottom:8,cursor:"default",userSelect:"none"}}>
             <div style={{fontSize:22,fontWeight:900,letterSpacing:3,color:"#f8fafc",
               fontFamily:"Georgia,'Times New Roman',serif",textShadow:"0 0 20px #ffffff22"}}>
-              La Lanterna
+              {NOME_LOCALE}
             </div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:4,marginTop:2}}>CASSA PRO</div>
           </div>
@@ -769,7 +770,7 @@ const stampaOrari = (indici, personale, year, month, MONTHS) => {
          <div class="nota">* ore inserite a mano</div>`;
     return `<section>
       <div class="testa"><div><div class="tit">Foglio presenze — ${MONTHS[month]} ${year}</div>
-        <div class="nome">${escHtml(f.nome)}</div></div><div class="loc">La Lanterna</div></div>
+        <div class="nome">${escHtml(f.nome)}</div></div><div class="loc">${escHtml(NOME_LOCALE)}</div></div>
       <table>${intest}${righe}</table>${totali}
       <div class="firme"><div>Firma dipendente</div><div>Firma titolare</div></div></section>`;
   }).join("");
@@ -825,7 +826,7 @@ const pdfOrari = async (indici, personale, year, month, MONTHS) => {
     if (!prima) doc.addPage(); prima = false;
     doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(80);
     doc.text(pdfTxt(`FOGLIO PRESENZE — ${MONTHS[month].toUpperCase()} ${year}`), 12, 13);
-    doc.text("La Lanterna", 198, 13, { align: "right" });
+    doc.text(NOME_LOCALE, 198, 13, { align: "right" });
     doc.setFontSize(16); doc.setTextColor(0); doc.text(pdfTxt(f.nome), 12, 20);
     doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(12, 22.5, 198, 22.5);
     const head = f.risto
@@ -1152,7 +1153,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — PDF solo guadagni";
+const APP_VERSION = "01.01.2027 — nome L2";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1233,7 +1234,7 @@ const pe = (v) => { const x = n(v); if (!x) return "-"; return (x < 0 ? "-" : ""
 const peEur = (v) => { const x = n(v); return (x < 0 ? "-€ " : "€ ") + Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 const pdfTesta = (doc, titolo, larg) => {
   doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(80);
-  doc.text(pdfTxt(titolo), 12, 12); doc.text("La Lanterna", larg - 12, 12, { align: "right" });
+  doc.text(pdfTxt(titolo), 12, 12); doc.text(NOME_LOCALE, larg - 12, 12, { align: "right" });
   doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(12, 14, larg - 12, 14); doc.setTextColor(0);
 };
 const stileTab = { font: "helvetica", fontSize: 8, cellPadding: 1.2, lineColor: 160, lineWidth: 0.1, textColor: 0 };
@@ -2345,7 +2346,7 @@ export default function App() {
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <div>
             <div style={{fontSize:16,fontWeight:900,letterSpacing:2,color:"#f8fafc",
-              fontFamily:"Georgia,'Times New Roman',serif"}}>La Lanterna</div>
+              fontFamily:"Georgia,'Times New Roman',serif"}}>{NOME_LOCALE}</div>
             <div style={{fontSize:10.5,color:"var(--cp-text4)",letterSpacing:2}}>CASSA PRO</div>
           </div>
           <div style={{display:"flex",gap:8,alignItems:"center"}}>
