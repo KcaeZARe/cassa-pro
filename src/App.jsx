@@ -1032,7 +1032,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — dipendenti nel mese nuovo";
+const APP_VERSION = "01.01.2027 — voci aggi nascondibili";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1666,6 +1666,12 @@ export default function App() {
   const addAggio = (voce) => { const cur=[...(aggi[voce]||[])]; save({...all,[MKEY]:{...aggi,[voce]:[...cur,emptyAggio()]}}); };
   const delAggio = (voce,i) => { const cur=(aggi[voce]||[]).filter((_,j)=>j!==i); save({...all,[MKEY]:{...aggi,[voce]:cur.length?cur:[emptyAggio()]}}); };
   const totAggio = (voce) => (aggi[voce]||[]).reduce((s,x)=>s+n(x.importo),0);
+  // Voci aggi nascoste (salvate nei dati, quindi uguali su tutti i dispositivi).
+  // Una voce nascosta ricompare da sola nei mesi in cui ha un importo, così nessun aggio sparisce dai totali.
+  const aggiCfg = all.aggi_config || {};
+  const aggiNascoste = aggiCfg.nascoste || [];
+  const nascondiVoce = (v) => save({...all, aggi_config:{...aggiCfg, nascoste:[...aggiNascoste.filter(x=>x!==v), v]}});
+  const mostraVoce   = (v) => save({...all, aggi_config:{...aggiCfg, nascoste:aggiNascoste.filter(x=>x!==v)}});
   const totAggiBar = AGGI_BAR_VOCI.reduce((s,v)=>s+totAggio(v),0);
   const totAggiTab = AGGI_TAB_VOCI.reduce((s,v)=>s+totAggio(v),0);
   const totAggi = totAggiBar + totAggiTab;
@@ -2771,21 +2777,41 @@ export default function App() {
                     <span style={{fontSize:12.5,color:"var(--cp-text3)"}}>Totale</span>
                     <span style={{fontSize:16,fontWeight:800,color:gruppo.accent}}>{eur(gruppo.totale)}</span>
                   </div>
-                  {gruppo.voci.map(voce=>(
+                  {gruppo.voci.filter(v=>!aggiNascoste.includes(v) || totAggio(v)!==0).map(voce=>{
+                    const righe = aggi[voce]||[emptyAggio()];
+                    const unicaVuota = righe.length===1 && !n(righe[0].importo) && !String(righe[0].periodo||"").trim();
+                    return (
                     <div key={voce} style={{marginBottom:14}}>
-                      <div style={{fontSize:12.5,fontWeight:800,color:gruppo.rowColor,marginBottom:6}}>
-                        {aggiLabel(voce)} <span style={{color:gruppo.accent,fontWeight:400,marginLeft:6}}>{eur(totAggio(voce))}</span>
+                      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                        <div style={{fontSize:12.5,fontWeight:800,color:gruppo.rowColor}}>
+                          {aggiLabel(voce)} <span style={{color:gruppo.accent,fontWeight:400,marginLeft:6}}>{eur(totAggio(voce))}</span>
+                        </div>
+                        {totAggio(voce)===0&&(
+                          <button onClick={()=>nascondiVoce(voce)} title="Nascondi questa voce se non la usi"
+                            style={{marginLeft:"auto",background:"transparent",color:"var(--cp-text3)",border:"1px solid var(--cp-border)",borderRadius:6,padding:"3px 9px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>✕ Non la uso</button>
+                        )}
                       </div>
-                      {(aggi[voce]||[emptyAggio()]).map((ag,i)=>(
+                      {righe.map((ag,i)=>(
                         <div key={i} style={{display:"flex",gap:8,alignItems:"flex-end",marginBottom:6}}>
                           <div style={{flex:"1 1 90px"}}>{i===0&&<Lbl c="Importo (€)"/>}<Inp val={ag.importo} set={v=>updAggio(voce,i,"importo",v)}/></div>
                           <div style={{flex:"2 1 150px"}}>{i===0&&<Lbl c="Periodo"/>}<Inp val={ag.periodo} set={v=>updAggio(voce,i,"periodo",v)} type="text" ph="es. 01/09 - 07/09"/></div>
-                          <button onClick={()=>delAggio(voce,i)} style={{background:"#111",color:"var(--cp-text4)",border:"1px solid #1e293b",borderRadius:6,padding:"9px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",flexShrink:0}}>✕</button>
+                          {!unicaVuota&&<button onClick={()=>delAggio(voce,i)} title="Cancella questo accredito" style={{background:"var(--cp-bg4)",color:"#f87171",border:"1px solid var(--cp-border)",borderRadius:6,padding:"9px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit",flexShrink:0}}>✕</button>}
                         </div>
                       ))}
                       <button onClick={()=>addAggio(voce)} style={{background:"transparent",color:gruppo.accent,border:`1px dashed ${gruppo.accent}44`,borderRadius:7,padding:"5px 12px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ accredito</button>
                     </div>
-                  ))}
+                  );})}
+                  {gruppo.voci.some(v=>aggiNascoste.includes(v) && totAggio(v)===0)&&(
+                    <div style={{borderTop:"1px solid var(--cp-border)",paddingTop:8,marginBottom:6}}>
+                      <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:800,marginBottom:6}}>VOCI NASCOSTE — tocca per rimetterle</div>
+                      <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                        {gruppo.voci.filter(v=>aggiNascoste.includes(v) && totAggio(v)===0).map(v=>(
+                          <button key={v} onClick={()=>mostraVoce(v)}
+                            style={{background:"var(--cp-bg4)",color:"var(--cp-text2)",border:"1px dashed var(--cp-border2)",borderRadius:20,padding:"5px 12px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ {aggiLabel(v)}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </Block>
               ))}
             </>}
