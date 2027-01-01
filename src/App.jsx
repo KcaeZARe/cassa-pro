@@ -585,6 +585,28 @@ const mk = (y, m) => `aggi_${y}_${m}`;
 const vk = (y, m) => `versamenti_${y}_${m}`;
 
 const pk = (y, m) => `personale_${y}_${m}`;
+// I dipendenti sono salvati mese per mese. In un mese nuovo (es. gennaio) la lista non c'è ancora:
+// la prendo dall'ultimo mese precedente che ce l'ha, con gli stessi ID (così PIN e presenze restano collegati).
+// Viene salvata nel mese nuovo alla prima modifica.
+const personaleDelMese = (all, y, m) => {
+  const cur = all[pk(y, m)] || { dipendenti: [], presenze: {} };
+  if ((cur.dipendenti || []).length > 0) return cur;
+  const target = y * 12 + m;
+  let best = null, bestVal = -1;
+  Object.keys(all).forEach(k => {
+    const mm = /^personale_(\d{4})_(\d{1,2})$/.exec(k);
+    if (!mm) return;
+    const v = (+mm[1]) * 12 + (+mm[2]);
+    if (v < target && v > bestVal && (all[k]?.dipendenti || []).length > 0) { best = all[k]; bestVal = v; }
+  });
+  return { ...cur, presenze: cur.presenze || {}, dipendenti: best ? best.dipendenti.map(d => ({ ...d })) : [] };
+};
+// Ore in formato leggibile: 7.75 → "7h45", 8 → "8h"
+const fmtOre = (h) => {
+  const min = Math.round(n(h) * 60);
+  const H = Math.floor(min / 60), M = min % 60;
+  return M ? `${H}h${String(M).padStart(2, "0")}` : `${H}h`;
+};
 const pgk = () => "pagamenti_globali";
 const emptyPagamento = () => ({ motivo:"", importo:"", data_scadenza:"", pagato:false, data_pagato:"" });
 
@@ -645,11 +667,11 @@ const pagaMese = (dip, idx, personale, year, month) => {
     strao += n(p.straordinari); anticipi += n(p.anticipo);
   }
   if (ruolo === "bar") {
-    const tariffa = n(dip.stipendio) / (n(dip.ore_mensili) || 1);
+    const tariffa = n(dip.ore_mensili) > 0 ? n(dip.stipendio) / n(dip.ore_mensili) : 0;
     const paga = ore * tariffa;
     return { ore, turni:0, turniTot:0, paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:tariffa };
   }
-  const compenso = n(dip.stipendio) / (n(dip.turni_mensili) || 1);
+  const compenso = n(dip.turni_mensili) > 0 ? n(dip.stipendio) / n(dip.turni_mensili) : 0;
   const paga = turni * compenso;
   return { ore:0, turni, turniTot:n(dip.turni_mensili), paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:compenso };
 };
@@ -685,7 +707,7 @@ const stampaOrari = (indici, personale, year, month, MONTHS) => {
         righe.push(`<tr${dom}><td>${gg} ${d}</td>
           <td class="c">${tipo === "lavoro" ? escHtml(p.entrata) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita) : ""}</td>
           <td class="c">${tipo === "lavoro" ? escHtml(p.entrata2) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita2) : ""}</td>
-          <td class="r b">${ore > 0 ? ore.toFixed(2).replace(".", ",") : ""}${n(p.ore_manuali) > 0 ? "*" : ""}</td>
+          <td class="r b">${ore > 0 ? fmtOre(ore) : ""}${n(p.ore_manuali) > 0 ? "*" : ""}</td>
           <td>${t ? `<b>${t}</b> ` : ""}${escHtml(p.nota)}</td></tr>`);
       }
     }
@@ -694,7 +716,7 @@ const stampaOrari = (indici, personale, year, month, MONTHS) => {
       : `<tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Entrata 2</th><th>Uscita 2</th><th>Ore</th><th>Tipo / Note</th></tr>`;
     const totali = risto
       ? `<div class="tot"><span>Turni svolti: <b>${turni}</b>${n(dip.turni_mensili) ? ` su ${n(dip.turni_mensili)}` : ""}</span></div>`
-      : `<div class="tot"><span>Ore lavorate: <b>${oreTot.toFixed(2).replace(".", ",")}</b>${n(dip.ore_mensili) ? ` su ${n(dip.ore_mensili)}` : ""}</span>
+      : `<div class="tot"><span>Ore lavorate: <b>${fmtOre(oreTot)}</b>${n(dip.ore_mensili) ? ` su ${n(dip.ore_mensili)}` : ""}</span>
          <span>Giorni lavorati: <b>${conta.lavoro}</b></span><span>Ferie: <b>${conta.ferie}</b></span>
          <span>Permessi: <b>${conta.permesso}</b></span><span>Malattia: <b>${conta.malattia}</b></span><span>Assenze: <b>${conta.assenza}</b></span></div>
          <div class="nota">* ore inserite a mano</div>`;
@@ -869,7 +891,7 @@ const exportExcel = async ({ all, year, month, MONTHS, dim, dk, emptyDay, calcDa
   XLSX.utils.book_append_sheet(wb, ws4, "Versamenti");
 
   // ── Foglio 5: PERSONALE ──
-  const personale = all[pk(year, month)] || { dipendenti: [], presenze: {} };
+  const personale = personaleDelMese(all, year, month);
   const persHeaders = ["Dipendente","Stipendio Base","Ore/Turni Contratto","Ore/Turni Lavorati","Paga Ordinaria","Straordinari","Anticipi","TOTALE DA PAGARE","Data Pagamento"];
   const persRows = (personale.dipendenti || []).map((dip, idx) => {
     const c = pagaMese(dip, idx, personale, year, month);
@@ -1010,7 +1032,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "27.12.2026 — incassi giornalieri";
+const APP_VERSION = "01.01.2027 — dipendenti nel mese nuovo";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1309,7 +1331,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                     <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>ORE</div>
                     <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:7,
                       padding:"10px",fontSize:16,fontWeight:800,color:"#4ade80",textAlign:"center"}}>
-                      {ore.toFixed(1)}h
+                      {fmtOre(ore)}{ore>12&&" ⚠️"}
                     </div>
                   </div>
                 </div>
@@ -1368,7 +1390,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                 <span style={{color:TIPO_COLOR[pp.tipo||"lavoro"],fontWeight:700}}>
                   {isRisto
                     ? [pp.turno_pranzo&&"☀️Pranzo", pp.turno_cena&&"🌙Cena"].filter(Boolean).join(" + ")||"—"
-                    : pp.tipo&&pp.tipo!=="lavoro" ? TIPO_IT[pp.tipo] : `${oo.toFixed(1)}h`}
+                    : pp.tipo&&pp.tipo!=="lavoro" ? TIPO_IT[pp.tipo] : fmtOre(oo)}
                   {!isRisto&&pp.entrata&&` (${testoOrari(pp)})`}
                 </span>
               </div>
@@ -1650,7 +1672,7 @@ export default function App() {
 
   // ── PERSONALE ──
   const PKEY = pk(year, month);
-  const personale = all[PKEY] || { dipendenti: [], presenze: {} };
+  const personale = personaleDelMese(all, year, month);
 
   const savePers = (updated) => { save({...all, [PKEY]: updated}); };
 
@@ -1827,7 +1849,7 @@ export default function App() {
   // dipCount: cerca i dipendenti in tutti i mesi disponibili (non solo quello corrente)
   const dipCount = (() => {
     // Prima prova il mese corrente
-    const curr = all[pk(year,month)]?.dipendenti?.length || 0;
+    const curr = personaleDelMese(all, year, month).dipendenti.length;
     if (curr > 0) return curr;
     // Poi cerca in tutti i dati salvati
     let max = 0;
@@ -1875,7 +1897,7 @@ export default function App() {
         if (localStorage.getItem(k) === hash) {
           const id = k.replace(DIP_PIN_PREFIX,"");
           // Risolve ID -> indice nel mese corrente
-          const dips = all[pk(year,month)]?.dipendenti||[];
+          const dips = personaleDelMese(all, year, month).dipendenti;
           const idx = dips.findIndex((d,i)=>dipId(d,i)===id);
           return idx;
         }
@@ -1917,7 +1939,7 @@ export default function App() {
   if (currentRole === "dipendente" && currentDipIdx !== null) {
     return <DipendentView all={all} year={year} month={month} day={day}
       setYear={setYear} setMonth={setMonth} setDay={setDay}
-      personale={all[pk(year,month)]||{dipendenti:[],presenze:{}}}
+      personale={personaleDelMese(all, year, month)}
       onSave={(updated) => { const u={...all,[pk(year,month)]:updated}; setAll(u); persist(u); }}
       onLock={() => { clearSession(); setCurrentRole(null); setCurrentDipIdx(null); setPinScreen("choose_role"); }}
       MONTHS={MONTHS} dim={dim} dk={dk} dipIdx={currentDipIdx}/>;
@@ -2804,7 +2826,7 @@ export default function App() {
                           Stipendio: {dip.stipendio?`€${dip.stipendio}`:"—"} · Ore: {dip.ore_mensili||"—"}h/mese
                         </div>
                         <div style={{fontSize:12.5,color:"var(--cp-text3)",marginTop:2}}>
-                          Ore lavorate: <b style={{color:"#4ade80"}}>{mens.ore.toFixed(1)}h</b> · Da pagare: <b style={{color:"#60a5fa"}}>{eur(mens.totale)}</b>
+                          Ore lavorate: <b style={{color:"#4ade80"}}>{fmtOre(mens.ore)}</b> · Da pagare: <b style={{color:"#60a5fa"}}>{eur(mens.totale)}</b>
                         </div>
                         {dip.data_pagamento&&<div style={{fontSize:12.5,color:"#f97316",marginTop:2}}>Pagamento: {dip.data_pagamento}</div>}
                       </div>
@@ -2819,7 +2841,7 @@ export default function App() {
                 const dip = (personale.dipendenti||[])[selDip];
                 if (!dip) { setSelDip(null); return null; }
                 const mens = calcMensile(selDip);
-                const tariffa = n(dip.stipendio)/(n(dip.ore_mensili)||1);
+                const tariffa = n(dip.ore_mensili)>0 ? n(dip.stipendio)/n(dip.ore_mensili) : 0;
                 return (<>
                   {/* Header con freccia back */}
                   <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
@@ -2935,7 +2957,8 @@ export default function App() {
                   {/* RIEPILOGO MESE */}
                   <Block title={"Riepilogo "+MONTHS[month]+" "+year} accent="#4ade80">
                     {(dip.ruolo||"bar")==="bar" ? (<>
-                      <RRow label="Ore lavorate" val={mens.ore.toFixed(1)+"h"} color="#4ade80"/>
+                      <RRow label="Ore lavorate" val={fmtOre(mens.ore)+(n(dip.ore_mensili)>0?` su ${n(dip.ore_mensili)}h`:"")} color="#4ade80"/>
+                      {n(dip.ore_mensili)<=0&&<div style={{fontSize:12.5,color:"#f87171",fontWeight:700,padding:"4px 0"}}>⚠️ Inserisci le "Ore mensili" da contratto: senza, la paga oraria non si può calcolare.</div>}
                       <RRow label="Compenso orario" val={eur(mens.compensoUnitario)+"/ora"} color="#60a5fa"/>
                       <RRow label="Paga ordinaria" val={eur(mens.paga)} color="#4ade80"/>
                     </>) : (<>
@@ -3017,7 +3040,7 @@ export default function App() {
                               <div style={{flex:1,minWidth:70}}><Lbl c={isSpezzato(p)?"Uscita 1":"Uscita"}/><Inp val={p.uscita} set={v=>updPresenza(selDip,d,"uscita",v)} type="text" ph="es. 13" isTime={true}/></div>
                               <div style={{flex:1,minWidth:70}}>
                                 <Lbl c="Ore auto"/>
-                                <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"8px 10px",fontSize:16,fontWeight:800,color:"#4ade80"}}>{ore.toFixed(1)}h</div>
+                                <div style={{background:"var(--cp-bg4)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"8px 10px",fontSize:16,fontWeight:800,color:ore>12?"#f87171":"#4ade80"}}>{fmtOre(ore)}{ore>12&&" ⚠️"}</div>
                               </div>
                             </Row>
                             {isSpezzato(p) ? (
