@@ -1152,7 +1152,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — controllo generale";
+const APP_VERSION = "01.01.2027 — PDF solo guadagni";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1320,6 +1320,28 @@ const pdfRiepilogoMese = async (all, y, m) => {
   for (let i = 1; i <= pagine; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(120);
     doc.text(`Pagina ${i} di ${pagine} - generato il ${new Date().toLocaleDateString("it-IT")}`, 198, 291, { align: "right" }); }
   await condividiPDF(doc, `Riepilogo ${MONTHS[m]} ${y}.pdf`);
+};
+
+// PDF breve da condividere: solo i guadagni giorno per giorno.
+// Niente elenco spese, stipendi, versamenti o cassa: delle spese c'è solo il totale del giorno.
+const pdfGuadagniMese = async (all, y, m) => {
+  let jsPDF; try { jsPDF = await loadPDF(); } catch { alert("Impossibile creare il PDF: controlla la connessione e riprova."); return; }
+  const R = riepilogoMese(all, y, m);
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const titolo = `GUADAGNI GIORNALIERI - ${MONTHS[m].toUpperCase()} ${y}`;
+  const conRisto = R.t.risto !== 0, conArt = R.t.art !== 0;
+  const riga = (nome, g) => [nome, pe(g.bar), ...(conRisto ? [pe(g.risto)] : []), ...(conArt ? [pe(g.art)] : []), pe(g.bar + g.risto + g.art), pe(g.spese), pe(g.guad)];
+  const head = ["Giorno", "Bar", ...(conRisto ? ["Ristorante"] : []), ...(conArt ? ["Art. tabacchi"] : []), "Totale incassi", "Totale spese", "Guadagno"];
+  const dx = {}; for (let i = 1; i < head.length; i++) dx[i] = { halign: "right" };
+  dx[head.length - 1] = { halign: "right", fontStyle: "bold" };
+  doc.autoTable({ head: [head], foot: [riga("TOTALE", R.t)],
+    body: R.giorni.map(g => riga(`${new Date(y, m, g.d).toLocaleDateString("it-IT", { weekday: "short" })} ${g.d}`, g)),
+    startY: 18, margin: { left: 12, right: 12, top: 18 }, theme: "grid", styles: { ...stileTab, fontSize: 9 }, headStyles: { ...testaTab, fontSize: 8.5 },
+    footStyles: { ...piedeTab, fontSize: 9.5 }, columnStyles: dx, showFoot: "lastPage",
+    didParseCell: (c) => { allineaPiede(c); if (c.section === "head" && c.column.index > 0) c.cell.styles.halign = "right"; }, didDrawPage: () => pdfTesta(doc, titolo, 210) });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(120);
+  doc.text(`Generato il ${new Date().toLocaleDateString("it-IT")}`, 198, 291, { align: "right" });
+  await condividiPDF(doc, `Guadagni ${MONTHS[m]} ${y}.pdf`);
 };
 
 const pdfRiepilogoAnno = async (all, y) => {
@@ -2408,10 +2430,12 @@ export default function App() {
       {/* ── VISTA MESE ── */}
       {view==="month"&&(
         <div style={{padding:"10px 8px"}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,gap:8}}>
-            <div style={{fontSize:16,fontWeight:800}}>{MONTHS[month]} {year}</div>
+          <div style={{fontSize:16,fontWeight:800,marginBottom:6}}>{MONTHS[month]} {year}</div>
+          <div style={{display:"flex",gap:6,marginBottom:8}}>
+            <button onClick={()=>pdfGuadagniMese(all, year, month)}
+              style={{flex:1,background:"var(--cp-bg2)",color:"#4ade80",border:"1px solid #166534",borderRadius:8,padding:"9px 6px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>📄 PDF solo guadagni</button>
             <button onClick={()=>pdfRiepilogoMese(all, year, month)}
-              style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 12px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>📄 PDF del mese</button>
+              style={{flex:1,background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"9px 6px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>📄 PDF completo</button>
           </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
             <Stat label="Mov. mese" val={eur(movMensile)} accent="#4ade80" big/>
@@ -3914,6 +3938,10 @@ export default function App() {
                 💾 Backup completo (JSON)
               </button>
 
+              <button onClick={()=>pdfGuadagniMese(all, year, month)}
+                style={{width:"100%",background:"var(--cp-bg3)",color:"#4ade80",border:"1px solid #166534",borderRadius:10,padding:13,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
+                📄 PDF solo guadagni — {MONTHS[month]} {year}
+              </button>
               <button onClick={()=>pdfRiepilogoMese(all, year, month)}
                 style={{width:"100%",background:"var(--cp-bg3)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:10,padding:13,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
                 📄 Riepilogo PDF — {MONTHS[month]} {year}
