@@ -663,7 +663,7 @@ const pagaMese = (dip, idx, personale, year, month) => {
     const key = `${dipId(dip, idx)}_${year}_${String(month + 1).padStart(2, "0")}_${String(d).padStart(2, "0")}`;
     const p = (personale.presenze || {})[key] || {};
     if (ruolo === "bar") { if (p.tipo === "lavoro" || !p.tipo) ore += oreGiorno(p); }
-    else { if (p.turno_pranzo) turni++; if (p.turno_cena) turni++; }
+    else { if (p.turno_pranzo) turni++; if (p.turno_cena) turni++; ore += oreGiorno(p); }
     strao += n(p.straordinari); anticipi += n(p.anticipo);
   }
   if (ruolo === "bar") {
@@ -673,57 +673,69 @@ const pagaMese = (dip, idx, personale, year, month) => {
   }
   const compenso = n(dip.turni_mensili) > 0 ? n(dip.stipendio) / n(dip.turni_mensili) : 0;
   const paga = turni * compenso;
-  return { ore:0, turni, turniTot:n(dip.turni_mensili), paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:compenso };
+  return { ore, turni, turniTot:n(dip.turni_mensili), paga, straordinari:strao, anticipi, totale:paga + strao - anticipi, compensoUnitario:compenso };
 };
 
 // ── STAMPA ORARI ─────────────────────────────────────────────
 const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const stampaOrari = (indici, personale, year, month, MONTHS) => {
-  const dips = personale.dipendenti || [];
+// Dati del foglio presenze di un dipendente (usati sia dalla stampa sia dal PDF)
+const foglioPresenze = (dip, idx, personale, year, month) => {
+  const risto = (dip.ruolo || "bar") === "risto";
   const giorni = new Date(year, month + 1, 0).getDate();
   const nomiTipo = { lavoro:"Lavoro", malattia:"Malattia", permesso:"Permesso", assenza:"Assenza", ferie:"Ferie" };
+  const conta = { lavoro:0, malattia:0, permesso:0, assenza:0, ferie:0 };
+  let oreTot = 0, turni = 0;
+  const righe = [];
+  for (let d = 1; d <= giorni; d++) {
+    const key = `${dipId(dip, idx)}_${year}_${String(month + 1).padStart(2, "0")}_${String(d).padStart(2, "0")}`;
+    const p = (personale.presenze || {})[key] || {};
+    const data = new Date(year, month, d);
+    const tipo = risto ? "lavoro" : (p.tipo || "lavoro");
+    const haOrario = !!(p.entrata || p.uscita || p.entrata2 || p.uscita2 || n(p.ore_manuali) > 0);
+    const ore = tipo === "lavoro" ? oreGiorno(p) : 0;
+    if (risto) { if (p.turno_pranzo) turni++; if (p.turno_cena) turni++; if (p.turno_pranzo || p.turno_cena || haOrario) conta.lavoro++; }
+    else if (tipo === "lavoro") { if (haOrario) conta.lavoro++; }
+    else conta[tipo] = (conta[tipo] || 0) + 1;
+    oreTot += ore;
+    const orari = tipo === "lavoro";
+    righe.push({
+      giorno: `${data.toLocaleDateString("it-IT", { weekday:"short" })} ${d}`, domenica: data.getDay() === 0,
+      pranzo: !!p.turno_pranzo, cena: !!p.turno_cena,
+      e1: orari ? (p.entrata || "") : "", u1: orari ? (p.uscita || "") : "",
+      e2: orari ? (p.entrata2 || "") : "", u2: orari ? (p.uscita2 || "") : "",
+      ore: ore > 0 ? fmtOre(ore) + (n(p.ore_manuali) > 0 ? "*" : "") : "",
+      tipo: tipo === "lavoro" ? "" : (nomiTipo[tipo] || tipo), nota: p.nota || "",
+    });
+  }
+  return { risto, righe, oreTot, turni, conta, nome: dip.nome || `Dipendente ${idx + 1}`,
+    contratto: risto ? n(dip.turni_mensili) : n(dip.ore_mensili) };
+};
+
+const stampaOrari = (indici, personale, year, month, MONTHS) => {
+  const dips = personale.dipendenti || [];
   const fogli = indici.map(idx => {
     const dip = dips[idx]; if (!dip) return "";
-    const risto = (dip.ruolo || "bar") === "risto";
-    const conta = { lavoro:0, malattia:0, permesso:0, assenza:0, ferie:0 };
-    let oreTot = 0, turni = 0;
-    const righe = [];
-    for (let d = 1; d <= giorni; d++) {
-      const key = `${dipId(dip, idx)}_${year}_${String(month + 1).padStart(2, "0")}_${String(d).padStart(2, "0")}`;
-      const p = (personale.presenze || {})[key] || {};
-      const data = new Date(year, month, d);
-      const gg = data.toLocaleDateString("it-IT", { weekday:"short" });
-      const dom = data.getDay() === 0 ? ' class="dom"' : "";
-      if (risto) {
-        if (p.turno_pranzo) turni++; if (p.turno_cena) turni++;
-        righe.push(`<tr${dom}><td>${gg} ${d}</td><td class="c">${p.turno_pranzo ? "✓" : ""}</td><td class="c">${p.turno_cena ? "✓" : ""}</td><td>${escHtml(p.nota)}</td></tr>`);
-      } else {
-        const tipo = p.tipo || "lavoro";
-        const haOrario = p.entrata || p.uscita || p.entrata2 || p.uscita2 || n(p.ore_manuali) > 0;
-        const ore = tipo === "lavoro" ? oreGiorno(p) : 0;
-        if (tipo === "lavoro" && haOrario) { conta.lavoro++; oreTot += ore; }
-        else if (tipo !== "lavoro") conta[tipo] = (conta[tipo] || 0) + 1;
-        const t = tipo === "lavoro" ? "" : nomiTipo[tipo] || tipo;
-        righe.push(`<tr${dom}><td>${gg} ${d}</td>
-          <td class="c">${tipo === "lavoro" ? escHtml(p.entrata) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita) : ""}</td>
-          <td class="c">${tipo === "lavoro" ? escHtml(p.entrata2) : ""}</td><td class="c">${tipo === "lavoro" ? escHtml(p.uscita2) : ""}</td>
-          <td class="r b">${ore > 0 ? fmtOre(ore) : ""}${n(p.ore_manuali) > 0 ? "*" : ""}</td>
-          <td>${t ? `<b>${t}</b> ` : ""}${escHtml(p.nota)}</td></tr>`);
-      }
-    }
-    const intest = risto
-      ? `<tr><th>Giorno</th><th>Pranzo</th><th>Cena</th><th>Note</th></tr>`
+    const f = foglioPresenze(dip, idx, personale, year, month);
+    const intest = f.risto
+      ? `<tr><th>Giorno</th><th>Pranzo</th><th>Cena</th><th>Entrata</th><th>Uscita</th><th>Entrata 2</th><th>Uscita 2</th><th>Ore</th><th>Note</th></tr>`
       : `<tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Entrata 2</th><th>Uscita 2</th><th>Ore</th><th>Tipo / Note</th></tr>`;
-    const totali = risto
-      ? `<div class="tot"><span>Turni svolti: <b>${turni}</b>${n(dip.turni_mensili) ? ` su ${n(dip.turni_mensili)}` : ""}</span></div>`
-      : `<div class="tot"><span>Ore lavorate: <b>${fmtOre(oreTot)}</b>${n(dip.ore_mensili) ? ` su ${n(dip.ore_mensili)}` : ""}</span>
-         <span>Giorni lavorati: <b>${conta.lavoro}</b></span><span>Ferie: <b>${conta.ferie}</b></span>
-         <span>Permessi: <b>${conta.permesso}</b></span><span>Malattia: <b>${conta.malattia}</b></span><span>Assenze: <b>${conta.assenza}</b></span></div>
+    const righe = f.righe.map(r => {
+      const dom = r.domenica ? ' class="dom"' : "";
+      const orari = `<td class="c">${escHtml(r.e1)}</td><td class="c">${escHtml(r.u1)}</td><td class="c">${escHtml(r.e2)}</td><td class="c">${escHtml(r.u2)}</td><td class="r b">${r.ore}</td>`;
+      return f.risto
+        ? `<tr${dom}><td>${r.giorno}</td><td class="c">${r.pranzo ? "✓" : ""}</td><td class="c">${r.cena ? "✓" : ""}</td>${orari}<td>${escHtml(r.nota)}</td></tr>`
+        : `<tr${dom}><td>${r.giorno}</td>${orari}<td>${r.tipo ? `<b>${r.tipo}</b> ` : ""}${escHtml(r.nota)}</td></tr>`;
+    }).join("");
+    const totali = f.risto
+      ? `<div class="tot"><span>Turni svolti: <b>${f.turni}</b>${f.contratto ? ` su ${f.contratto}` : ""}</span><span>Ore lavorate: <b>${fmtOre(f.oreTot)}</b></span><span>Giorni lavorati: <b>${f.conta.lavoro}</b></span></div>`
+      : `<div class="tot"><span>Ore lavorate: <b>${fmtOre(f.oreTot)}</b>${f.contratto ? ` su ${f.contratto}` : ""}</span>
+         <span>Giorni lavorati: <b>${f.conta.lavoro}</b></span><span>Ferie: <b>${f.conta.ferie}</b></span>
+         <span>Permessi: <b>${f.conta.permesso}</b></span><span>Malattia: <b>${f.conta.malattia}</b></span><span>Assenze: <b>${f.conta.assenza}</b></span></div>
          <div class="nota">* ore inserite a mano</div>`;
     return `<section>
       <div class="testa"><div><div class="tit">Foglio presenze — ${MONTHS[month]} ${year}</div>
-        <div class="nome">${escHtml(dip.nome || "Dipendente " + (idx + 1))}</div></div><div class="loc">La Lanterna</div></div>
-      <table>${intest}${righe.join("")}</table>${totali}
+        <div class="nome">${escHtml(f.nome)}</div></div><div class="loc">La Lanterna</div></div>
+      <table>${intest}${righe}</table>${totali}
       <div class="firme"><div>Firma dipendente</div><div>Firma titolare</div></div></section>`;
   }).join("");
   const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -744,11 +756,84 @@ tr.dom td { background: #f4f4f4; } td { white-space: nowrap; } td:last-child { w
 <script>setTimeout(function(){ window.print(); }, 400);</script></body></html>`;
   const w = window.open("", "_blank");
   if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
-  // finestra bloccata: scarico il foglio, si apre e si stampa dal browser
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   a.download = `Presenze ${MONTHS[month]} ${year}.html`;
   a.click();
+};
+
+// ── PDF DA CONDIVIDERE (WhatsApp, email, Drive…) ──────────────
+const caricaScript = (src, pronto) => new Promise((resolve, reject) => {
+  if (pronto()) return resolve();
+  const sc = document.createElement("script");
+  sc.src = src; sc.onload = () => pronto() ? resolve() : reject(new Error(src)); sc.onerror = () => reject(new Error(src));
+  document.head.appendChild(sc);
+});
+const loadPDF = async () => {
+  await caricaScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => !!window.jspdf?.jsPDF);
+  await caricaScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js",
+    () => !!(window.jspdf?.jsPDF?.API?.autoTable));
+  return window.jspdf.jsPDF;
+};
+// testo per i font standard del PDF (niente emoji)
+const pdfTxt = (v) => String(v ?? "").replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2019\u20AC]/g, "");
+const pdfOrari = async (indici, personale, year, month, MONTHS) => {
+  let jsPDF;
+  try { jsPDF = await loadPDF(); }
+  catch { alert("Impossibile creare il PDF: controlla la connessione e riprova."); return; }
+  const dips = personale.dipendenti || [];
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  let prima = true;
+  indici.forEach(idx => {
+    const dip = dips[idx]; if (!dip) return;
+    const f = foglioPresenze(dip, idx, personale, year, month);
+    if (!prima) doc.addPage(); prima = false;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(80);
+    doc.text(pdfTxt(`FOGLIO PRESENZE — ${MONTHS[month].toUpperCase()} ${year}`), 12, 13);
+    doc.text("La Lanterna", 198, 13, { align: "right" });
+    doc.setFontSize(16); doc.setTextColor(0); doc.text(pdfTxt(f.nome), 12, 20);
+    doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(12, 22.5, 198, 22.5);
+    const head = f.risto
+      ? [["Giorno", "Pranzo", "Cena", "Entrata", "Uscita", "Entrata 2", "Uscita 2", "Ore", "Note"]]
+      : [["Giorno", "Entrata", "Uscita", "Entrata 2", "Uscita 2", "Ore", "Tipo / Note"]];
+    const body = f.righe.map(r => f.risto
+      ? [r.giorno, r.pranzo ? "X" : "", r.cena ? "X" : "", r.e1, r.u1, r.e2, r.u2, r.ore, pdfTxt(r.nota)]
+      : [r.giorno, r.e1, r.u1, r.e2, r.u2, r.ore, pdfTxt([r.tipo, r.nota].filter(Boolean).join(" · "))]);
+    doc.autoTable({
+      head, body, startY: 25, margin: { left: 12, right: 12 }, theme: "grid",
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 1.1, lineColor: 150, lineWidth: 0.1, textColor: 0 },
+      headStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: "bold", fontSize: 7.5 },
+      columnStyles: f.risto ? { 1:{halign:"center"}, 2:{halign:"center"}, 3:{halign:"center"}, 4:{halign:"center"}, 5:{halign:"center"}, 6:{halign:"center"}, 7:{halign:"right",fontStyle:"bold"} }
+                            : { 1:{halign:"center"}, 2:{halign:"center"}, 3:{halign:"center"}, 4:{halign:"center"}, 5:{halign:"right",fontStyle:"bold"} },
+      didParseCell: (c) => { if (c.section === "body" && f.righe[c.row.index]?.domenica) c.cell.styles.fillColor = [244, 244, 244]; },
+    });
+    let y = doc.lastAutoTable.finalY + 6;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+    const tot = f.risto
+      ? `Turni svolti: ${f.turni}${f.contratto ? ` su ${f.contratto}` : ""}     Ore lavorate: ${fmtOre(f.oreTot)}     Giorni lavorati: ${f.conta.lavoro}`
+      : `Ore lavorate: ${fmtOre(f.oreTot)}${f.contratto ? ` su ${f.contratto}` : ""}     Giorni lavorati: ${f.conta.lavoro}     Ferie: ${f.conta.ferie}     Permessi: ${f.conta.permesso}     Malattia: ${f.conta.malattia}     Assenze: ${f.conta.assenza}`;
+    doc.text(pdfTxt(tot), 12, y, { maxWidth: 186 });
+    if (f.righe.some(r => r.ore.endsWith("*"))) { doc.setFontSize(8); doc.setTextColor(100); doc.text("* ore inserite a mano", 12, y + 5); doc.setTextColor(0); }
+    y = Math.min(Math.max(y + 22, 250), 282);
+    doc.setLineWidth(0.3); doc.line(12, y, 95, y); doc.line(115, y, 198, y);
+    doc.setFontSize(9); doc.setTextColor(80); doc.text("Firma dipendente", 12, y + 4.5); doc.text("Firma titolare", 115, y + 4.5); doc.setTextColor(0);
+  });
+  const chi = indici.length === 1 ? ` ${(dips[indici[0]]?.nome || "").trim()}` : "";
+  const nomeFile = `Presenze${chi} ${MONTHS[month]} ${year}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, "");
+  await condividiPDF(doc, nomeFile);
+};
+// Sul telefono apre "Condividi" (WhatsApp, email, Drive…); sul PC scarica il file
+const condividiPDF = async (doc, nomeFile) => {
+  const blob = doc.output("blob");
+  const file = new File([blob], nomeFile, { type: "application/pdf" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: nomeFile.replace(/\.pdf$/, "") });
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; } // condivisione annullata dall'utente
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nomeFile; a.click();
 };
 
 const emptyPresenza = () => ({
@@ -1032,7 +1117,7 @@ function calcDay(t) {
 const num = (v) => { const x = n(v); return x === 0 ? "—" : x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
 
 // Numero di versione mostrato in fondo alla pagina: cambialo a ogni aggiornamento
-const APP_VERSION = "01.01.2027 — voci aggi nascondibili";
+const APP_VERSION = "01.01.2027 — riepiloghi PDF mese e anno";
 
 // Un giorno conta nei totali solo se ha almeno un incasso inserito.
 // I giorni che contengono solo PF/Monete/Debiti precompilati dal giorno prima NON contano.
@@ -1052,6 +1137,188 @@ const calcConta = (d) => {
   const c = calcDay(d);
   if (isIncassoDay(d)) return c;
   return { ...c, movimento: -c.spese_cont, guadagno: -c.spese_cont - c.spese_ele, pos_bar: 0 };
+};
+
+// ── RIEPILOGO DI UN MESE: stessi calcoli che vedi nell'app ───
+const cassaInizioMese = (all, y, m) => {
+  const cfg = all.cassa_config || {};
+  const start = /^\d{4}-\d{2}$/.test(cfg.start || "") ? cfg.start : "";
+  const mk2 = (yy, mm) => `${yy}-${String(mm + 1).padStart(2, "0")}`;
+  const cur = mk2(y, m);
+  const inRange = (yy, mm) => { const k = mk2(yy, mm); return k < cur && (!start || k >= start); };
+  let r = (!start || start <= cur) ? n(cfg.iniziale) : 0;
+  Object.keys(all).forEach(k => {
+    const md = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+    if (md) { if (inRange(+md[1], +md[2] - 1) && isRealDay(all[k])) r += calcConta(all[k]).movimento; return; }
+    const mv = /^versamenti_(\d{4})_(\d{1,2})$/.exec(k);
+    if (mv && inRange(+mv[1], +mv[2]) && Array.isArray(all[k])) r -= all[k].reduce((s, v) => s + n(v.importo), 0);
+  });
+  return r;
+};
+const riepilogoMese = (all, y, m) => {
+  const giorni = [], spese = [];
+  const t = { bar:0, pos:0, risto:0, art:0, spese:0, speseCont:0, speseEle:0, merce:0, fisso:0, mov:0, guad:0, aperti:0 };
+  for (let d = 1; d <= dim(y, m); d++) {
+    const dd = all[dk(y, m, d)];
+    if (!isRealDay(dd)) continue;
+    const c = calcConta(dd), inc = isIncassoDay(dd);
+    const g = { d, bar: inc ? n(dd.bar) : 0, pos: inc ? n(dd.pos_bar) : 0, risto: inc ? n(dd.risto) : 0, art: inc ? n(dd.art_tabacchi) : 0,
+      spese: c.spese_tot, mov: c.movimento, guad: c.guadagno };
+    giorni.push(g);
+    t.bar += g.bar; t.pos += g.pos; t.risto += g.risto; t.art += g.art; t.spese += g.spese; t.mov += g.mov; t.guad += g.guad;
+    t.speseCont += c.spese_cont; t.speseEle += c.spese_ele; if (inc) t.aperti++;
+    (dd.spese || []).forEach(x => {
+      const imp = n(x.contante) + n(x.elettronico); if (!imp) return;
+      const tipo = x.tipo === "fisso" ? "fisso" : "merce"; t[tipo] += imp;
+      spese.push({ d, dove: x.dove || "", tipo, cont: n(x.contante), ele: n(x.elettronico), nota: x.nota || "" });
+    });
+  }
+  const aggiM = all[mk(y, m)] || {};
+  const aggiRighe = [];
+  let aggiBar = 0, aggiTab = 0;
+  [...AGGI_BAR_VOCI.map(v => ["Bar", v]), ...AGGI_TAB_VOCI.map(v => ["Tabacchi", v])].forEach(([gr, v]) => {
+    (aggiM[v] || []).forEach(a => { const imp = n(a.importo); if (!imp) return;
+      if (gr === "Bar") aggiBar += imp; else aggiTab += imp;
+      aggiRighe.push({ gruppo: gr, voce: aggiLabel(v), periodo: a.periodo || "", imp }); });
+  });
+  const pers = personaleDelMese(all, y, m);
+  const persRighe = (pers.dipendenti || []).map((dip, i) => ({ nome: dip.nome || `Dipendente ${i + 1}`, risto: (dip.ruolo || "bar") === "risto", c: pagaMese(dip, i, pers, y, m) }));
+  const stipendi = persRighe.reduce((s, r) => s + r.c.paga + r.c.straordinari, 0);
+  const versRighe = (all[vk(y, m)] || []).filter(v => n(v.importo)).map(v => ({ data: v.data || "", nota: v.nota || "", imp: n(v.importo) }));
+  const versato = versRighe.reduce((s, v) => s + v.imp, 0);
+  const residuo = cassaInizioMese(all, y, m);
+  const incassi = t.bar + t.risto + t.art;
+  const migliore = giorni.reduce((b, g) => (g.bar > (b?.bar || 0) ? g : b), null);
+  return { y, m, giorni, spese, t, incassi, aggiRighe, aggiBar, aggiTab, aggi: aggiBar + aggiTab, persRighe, stipendi,
+    utile: t.guad + aggiBar + aggiTab - stipendi, versRighe, versato, residuo, cassaFine: residuo + t.mov - versato, migliore };
+};
+// importi per il PDF (i font standard del PDF non hanno il segno "−")
+const pe = (v) => { const x = n(v); if (!x) return "-"; return (x < 0 ? "-" : "") + Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
+const peEur = (v) => { const x = n(v); return (x < 0 ? "-€ " : "€ ") + Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }); };
+const pdfTesta = (doc, titolo, larg) => {
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(80);
+  doc.text(pdfTxt(titolo), 12, 12); doc.text("La Lanterna", larg - 12, 12, { align: "right" });
+  doc.setDrawColor(0); doc.setLineWidth(0.5); doc.line(12, 14, larg - 12, 14); doc.setTextColor(0);
+};
+const stileTab = { font: "helvetica", fontSize: 8, cellPadding: 1.2, lineColor: 160, lineWidth: 0.1, textColor: 0 };
+const testaTab = { fillColor: [230, 230, 230], textColor: 0, fontStyle: "bold", fontSize: 7.5 };
+const piedeTab = { fillColor: [230, 230, 230], textColor: 0, fontStyle: "bold" };
+const allineaPiede = (c) => { if (c.section === "foot" && c.column.index > 0) c.cell.styles.halign = "right"; };
+// tabella "voce / importo" con righe evidenziate per i risultati
+const tabConto = (doc, titolo, righe, x, y, larg) => {
+  doc.autoTable({
+    head: [[titolo, ""]], body: righe.map(r => [pdfTxt(r[0]), r[1]]), startY: y, margin: { left: x }, tableWidth: larg, theme: "grid",
+    styles: { ...stileTab, fontSize: 8.5 }, headStyles: { ...testaTab, fontSize: 8.5 }, columnStyles: { 1: { halign: "right", cellWidth: 30 } },
+    didParseCell: (c) => { if (c.section === "body" && righe[c.row.index]?.[2]) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = [240, 240, 240]; } },
+  });
+  return doc.lastAutoTable.finalY;
+};
+
+const pdfRiepilogoMese = async (all, y, m) => {
+  let jsPDF; try { jsPDF = await loadPDF(); } catch { alert("Impossibile creare il PDF: controlla la connessione e riprova."); return; }
+  const R = riepilogoMese(all, y, m);
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const titolo = `RIEPILOGO MENSILE - ${MONTHS[m].toUpperCase()} ${y}`;
+  pdfTesta(doc, titolo, 210);
+  // Conto del mese (sinistra) e cassa + dati (destra)
+  const yConto = tabConto(doc, "Conto del mese", [
+    ["Bar (POS compreso)", peEur(R.t.bar)], ["   di cui POS", peEur(R.t.pos)],
+    ...(R.t.risto ? [["Ristorante", peEur(R.t.risto)]] : []), ...(R.t.art ? [["Articoli tabacchi", peEur(R.t.art)]] : []),
+    ["= Totale incassi", peEur(R.incassi), 1],
+    ["- Spese merce", peEur(-R.t.merce)], ["- Costi fissi", peEur(-R.t.fisso)],
+    ["= GUADAGNO NETTO", peEur(R.t.guad), 1],
+    ["+ Aggi bar", peEur(R.aggiBar)], ["+ Aggi tabacchi", peEur(R.aggiTab)],
+    ["= GUADAGNO + AGGI", peEur(R.t.guad + R.aggi), 1],
+    ["- Stipendi maturati", peEur(-R.stipendi)],
+    ["= UTILE DEL MESE", peEur(R.utile), 1],
+  ], 12, 18, 100);
+  const yCassa = tabConto(doc, "Cassa contante", [
+    ["Residuo mese precedente", peEur(R.residuo)], ["+ Movimento del mese", peEur(R.t.mov)],
+    ["- Versamenti", peEur(-R.versato)], ["= Cassa a fine mese", peEur(R.cassaFine), 1],
+  ], 117, 18, 81);
+  tabConto(doc, "Dati del mese", [
+    ["Giorni aperti", String(R.t.aperti)],
+    ["Media incasso bar al giorno", peEur(R.t.aperti ? R.t.bar / R.t.aperti : 0)],
+    ...(R.migliore ? [[`Giorno migliore (${R.migliore.d} ${MONTHS[m].slice(0,3).toLowerCase()})`, peEur(R.migliore.bar)]] : []),
+    ["Spese in contanti", peEur(R.t.speseCont)], ["Spese elettroniche", peEur(R.t.speseEle)],
+  ], 117, yCassa + 4, 81);
+  // Giorno per giorno
+  const conRisto = R.t.risto !== 0, conArt = R.t.art !== 0;
+  const head = ["Giorno", "Bar", "POS", "Contanti bar", ...(conRisto ? ["Risto"] : []), ...(conArt ? ["Art. tab."] : []), "Spese", "Movimento", "Guadagno"];
+  const body = R.giorni.map(g => {
+    const wd = new Date(y, m, g.d).toLocaleDateString("it-IT", { weekday: "short" });
+    return [`${wd} ${g.d}`, pe(g.bar), pe(g.pos), pe(g.bar - g.pos), ...(conRisto ? [pe(g.risto)] : []), ...(conArt ? [pe(g.art)] : []), pe(g.spese), pe(g.mov), pe(g.guad)];
+  });
+  const foot = ["TOTALE", pe(R.t.bar), pe(R.t.pos), pe(R.t.bar - R.t.pos), ...(conRisto ? [pe(R.t.risto)] : []), ...(conArt ? [pe(R.t.art)] : []), pe(R.t.spese), pe(R.t.mov), pe(R.t.guad)];
+  const dx = {}; for (let i = 1; i < head.length; i++) dx[i] = { halign: "right" };
+  doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+  let yy = Math.max(yConto, doc.lastAutoTable.finalY) + 7;
+  doc.text("Incassi giorno per giorno", 12, yy);
+  doc.autoTable({ head: [head], body, foot: [foot], startY: yy + 2, margin: { left: 12, right: 12, top: 18 }, theme: "grid",
+    styles: stileTab, headStyles: testaTab, footStyles: piedeTab, columnStyles: dx, showFoot: "lastPage",
+    didParseCell: allineaPiede, didDrawPage: () => pdfTesta(doc, titolo, 210) });
+  // Dettagli
+  const sezione = (nome, h, b, f, col) => {
+    if (!b.length) return;
+    let y0 = doc.lastAutoTable.finalY + 8;
+    if (y0 > 265) { doc.addPage(); pdfTesta(doc, titolo, 210); y0 = 22; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(nome, 12, y0);
+    doc.autoTable({ head: [h], body: b, foot: f ? [f] : undefined, startY: y0 + 2, margin: { left: 12, right: 12, top: 18 }, theme: "grid",
+      styles: stileTab, headStyles: testaTab, footStyles: piedeTab, columnStyles: col || {}, showFoot: "lastPage",
+      didParseCell: (c) => { if (c.section === "foot" && (col || {})[c.column.index]?.halign === "right") c.cell.styles.halign = "right"; },
+      didDrawPage: () => pdfTesta(doc, titolo, 210) });
+  };
+  sezione("Spese", ["Giorno", "Fornitore", "Tipo", "Contanti", "Elettronico", "Note"],
+    R.spese.map(x => [String(x.d), pdfTxt(x.dove), x.tipo === "fisso" ? "Costo fisso" : "Merce", pe(x.cont), pe(x.ele), pdfTxt(x.nota)]),
+    ["", "TOTALE", "", pe(R.t.speseCont), pe(R.t.speseEle), ""], { 3: { halign: "right" }, 4: { halign: "right" } });
+  sezione("Aggi", ["Gruppo", "Voce", "Periodo", "Importo"],
+    R.aggiRighe.map(a => [a.gruppo, pdfTxt(a.voce), pdfTxt(a.periodo), pe(a.imp)]),
+    ["", "TOTALE", "", pe(R.aggi)], { 3: { halign: "right" } });
+  sezione("Personale", ["Dipendente", "Ore / turni", "Paga ordinaria", "Straordinari", "Anticipi", "Da pagare"],
+    R.persRighe.map(r => [pdfTxt(r.nome), r.risto ? `${r.c.turni} turni` : fmtOre(r.c.ore), pe(r.c.paga), pe(r.c.straordinari), pe(r.c.anticipi), pe(r.c.totale)]),
+    ["TOTALE", "", pe(R.persRighe.reduce((s,r)=>s+r.c.paga,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.straordinari,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.anticipi,0)), pe(R.persRighe.reduce((s,r)=>s+r.c.totale,0))],
+    { 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } });
+  sezione("Versamenti", ["Data", "Note", "Importo"], R.versRighe.map(v => [pdfTxt(v.data), pdfTxt(v.nota), pe(v.imp)]),
+    ["", "TOTALE", pe(R.versato)], { 2: { halign: "right" } });
+  const pagine = doc.getNumberOfPages();
+  for (let i = 1; i <= pagine; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(120);
+    doc.text(`Pagina ${i} di ${pagine} - generato il ${new Date().toLocaleDateString("it-IT")}`, 198, 291, { align: "right" }); }
+  await condividiPDF(doc, `Riepilogo ${MONTHS[m]} ${y}.pdf`);
+};
+
+const pdfRiepilogoAnno = async (all, y) => {
+  let jsPDF; try { jsPDF = await loadPDF(); } catch { alert("Impossibile creare il PDF: controlla la connessione e riprova."); return; }
+  const mesi = MONTHS.map((_, m) => riepilogoMese(all, y, m));
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+  const titolo = `RIEPILOGO ANNUALE ${y}`;
+  pdfTesta(doc, titolo, 297);
+  const T = mesi.reduce((a, R) => { a.bar += R.t.bar; a.pos += R.t.pos; a.risto += R.t.risto; a.art += R.t.art; a.inc += R.incassi; a.spese += R.t.spese;
+    a.merce += R.t.merce; a.fisso += R.t.fisso; a.guad += R.t.guad; a.aggi += R.aggi; a.stip += R.stipendi; a.utile += R.utile; a.mov += R.t.mov; a.vers += R.versato; a.aperti += R.t.aperti; return a; },
+    { bar:0, pos:0, risto:0, art:0, inc:0, spese:0, merce:0, fisso:0, guad:0, aggi:0, stip:0, utile:0, mov:0, vers:0, aperti:0 });
+  const head = ["Mese", "Giorni", "Bar", "di cui POS", "Risto", "Art. tab.", "Tot. incassi", "Spese", "Guadagno netto", "Aggi", "Stipendi", "Utile", "Movimento", "Versato"];
+  const body = mesi.map((R, m) => [MONTHS[m], R.t.aperti ? String(R.t.aperti) : "-", pe(R.t.bar), pe(R.t.pos), pe(R.t.risto), pe(R.t.art), pe(R.incassi), pe(R.t.spese), pe(R.t.guad), pe(R.aggi), pe(R.stipendi), pe(R.utile), pe(R.t.mov), pe(R.versato)]);
+  const foot = ["TOTALE", String(T.aperti), pe(T.bar), pe(T.pos), pe(T.risto), pe(T.art), pe(T.inc), pe(T.spese), pe(T.guad), pe(T.aggi), pe(T.stip), pe(T.utile), pe(T.mov), pe(T.vers)];
+  const dx = {}; for (let i = 1; i < head.length; i++) dx[i] = { halign: "right" };
+  dx[8] = { halign: "right", fontStyle: "bold" }; dx[11] = { halign: "right", fontStyle: "bold" };
+  doc.autoTable({ head: [head], body, foot: [foot], startY: 18, margin: { left: 12, right: 12 }, theme: "grid",
+    styles: { ...stileTab, fontSize: 8 }, headStyles: testaTab, footStyles: piedeTab, columnStyles: dx, didParseCell: allineaPiede });
+  const y0 = doc.lastAutoTable.finalY + 6;
+  tabConto(doc, `Conto dell'anno ${y}`, [
+    ["Totale incassi (bar + ristorante + art. tabacchi)", peEur(T.inc), 0], ["   di cui POS bar", peEur(T.pos)],
+    ["- Spese merce", peEur(-T.merce)], ["- Costi fissi", peEur(-T.fisso)], ["= GUADAGNO NETTO", peEur(T.guad), 1],
+    ["+ Aggi", peEur(T.aggi)], ["- Stipendi maturati", peEur(-T.stip)], ["= UTILE DELL'ANNO", peEur(T.utile), 1],
+  ], 12, y0, 130);
+  const mesiAperti = mesi.filter(R => R.t.aperti > 0);
+  const miglior = mesiAperti.reduce((b, R) => (R.utile > (b?.utile ?? -Infinity) ? R : b), null);
+  tabConto(doc, "Dati dell'anno", [
+    ["Giorni aperti", String(T.aperti)], ["Media incasso bar al giorno", peEur(T.aperti ? T.bar / T.aperti : 0)],
+    ["Media utile al mese (mesi con dati)", peEur(mesiAperti.length ? T.utile / mesiAperti.length : 0)],
+    ...(miglior ? [[`Mese migliore (${MONTHS[miglior.m]})`, peEur(miglior.utile)]] : []),
+    ["Cassa a fine anno", peEur(mesi[11].cassaFine), 1],
+  ], 150, y0, 135);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(120);
+  doc.text(`Generato il ${new Date().toLocaleDateString("it-IT")} - stessi calcoli dell'app Cassa Pro`, 285, 203, { align: "right" });
+  await condividiPDF(doc, `Riepilogo anno ${y}.pdf`);
 };
 
 // Carica SheetJS (libreria Excel) solo quando serve — prima non veniva mai caricata
@@ -1274,7 +1541,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
           </div>
 
           {isRisto ? (
-            /* RISTORAZIONE — turni pranzo/cena */
+            /* RISTORAZIONE — turni pranzo/cena (sotto anche gli orari) */
             <div style={{display:"flex",gap:10,marginBottom:12}}>
               {[
                 {field:"turno_pranzo", label:"☀️ Turno Pranzo"},
@@ -1297,9 +1564,10 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                 </div>
               ))}
             </div>
-          ) : (<>
-            {/* BAR — tipo giornata + orario */}
-            <div style={{marginBottom:12}}>
+          ) : null}
+          {(<>
+            {/* tipo giornata (solo bar) + orario (bar e ristorazione) */}
+            {!isRisto&&<div style={{marginBottom:12}}>
               <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>TIPO GIORNATA</div>
               <select value={p.tipo||"lavoro"} disabled={locked}
                 onChange={e=>updP(dipIdx,day,"tipo",e.target.value)}
@@ -1308,8 +1576,8 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                   fontSize:13,fontFamily:"inherit",fontWeight:700,cursor:locked?"not-allowed":"pointer"}}>
                 {Object.entries(TIPO_IT).map(([k,v])=><option key={k} value={k}>{v}</option>)}
               </select>
-            </div>
-            {(p.tipo==="lavoro"||!p.tipo)&&(()=>{
+            </div>}
+            {(isRisto||p.tipo==="lavoro"||!p.tipo)&&(()=>{
               const campoOra = (label, field, ph) => (
                 <div key={field} style={{flex:1}}>
                   <div style={{fontSize:11.5,color:"var(--cp-text3)",fontWeight:700,marginBottom:4}}>{label}</div>
@@ -1376,7 +1644,7 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
             const pp=getP(dipIdx,d);
             const oo= oreGiorno(pp);
             const has = isRisto
-              ? (pp.turno_pranzo||pp.turno_cena)
+              ? (pp.turno_pranzo||pp.turno_cena||pp.entrata||pp.uscita)
               : (pp.entrata||pp.uscita||pp.tipo==="malattia"||pp.tipo==="ferie"||pp.tipo==="permesso"||pp.tipo==="assenza");
             if(!has) return null;
             const wd=new Date(year,month,d).toLocaleDateString("it-IT",{weekday:"short"});
@@ -1389,9 +1657,9 @@ function DipendentView({ all, year, month, day, setYear, setMonth, setDay,
                 <span style={{color:isTod?"#60a5fa":"var(--cp-text3)"}}>{wd} {d}{isTod?" 📍":""}</span>
                 <span style={{color:TIPO_COLOR[pp.tipo||"lavoro"],fontWeight:700}}>
                   {isRisto
-                    ? [pp.turno_pranzo&&"☀️Pranzo", pp.turno_cena&&"🌙Cena"].filter(Boolean).join(" + ")||"—"
+                    ? ([pp.turno_pranzo&&"☀️Pranzo", pp.turno_cena&&"🌙Cena"].filter(Boolean).join(" + ")||"—") + (oo>0?` · ${fmtOre(oo)}`:"")
                     : pp.tipo&&pp.tipo!=="lavoro" ? TIPO_IT[pp.tipo] : fmtOre(oo)}
-                  {!isRisto&&pp.entrata&&` (${testoOrari(pp)})`}
+                  {pp.entrata&&` (${testoOrari(pp)})`}
                 </span>
               </div>
             );
@@ -1573,6 +1841,7 @@ export default function App() {
   const [flash, setFlash] = useState(false);
   const [selDip, setSelDip] = useState(null);
   const [meseVista, setMeseVista] = useState("incassi"); // tabella del mese: "incassi" | "cassa"
+  useEffect(() => { if (tab === "personale" || tab === "riepilogo" || view !== "day") loadPDF().catch(() => {}); }, [tab, view]);
   const [confirmDelDip, setConfirmDelDip] = useState(null);
   const [confirmRemPinDip, setConfirmRemPinDip] = useState(null);
   const [confirmRemAdminPIN, setConfirmRemAdminPIN] = useState(false);
@@ -2038,7 +2307,11 @@ export default function App() {
       {/* ── VISTA MESE ── */}
       {view==="month"&&(
         <div style={{padding:"10px 8px"}}>
-          <div style={{fontSize:16,fontWeight:800,marginBottom:8}}>{MONTHS[month]} {year}</div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,gap:8}}>
+            <div style={{fontSize:16,fontWeight:800}}>{MONTHS[month]} {year}</div>
+            <button onClick={()=>pdfRiepilogoMese(all, year, month)}
+              style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 12px",fontSize:13,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>📄 PDF del mese</button>
+          </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
             <Stat label="Mov. mese" val={eur(movMensile)} accent="#4ade80" big/>
             <Stat label="Versato" val={eur(totVersati)} accent="#f87171"/>
@@ -2344,6 +2617,12 @@ export default function App() {
               </div>
             )}
 
+            {/* PDF anno intero */}
+            <button onClick={()=>pdfRiepilogoAnno(all, year)}
+              style={{width:"100%",background:"var(--cp-bg2)",color:"#60a5fa",border:"2px solid #1e3a5f",
+                borderRadius:10,padding:14,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:14}}>
+              📄 Riepilogo PDF — Anno {year} (da stampare o condividere)
+            </button>
             {/* Export Excel anno intero */}
             <button onClick={()=>exportExcelAnno(year,all,MONTHS,dim,dk,vk,mk,pk,AGGI_BAR_VOCI,AGGI_TAB_VOCI,aggiLabel,calcDay,n,eur)}
               style={{width:"100%",background:"#052e16",color:"#4ade80",border:"2px solid #166534",
@@ -2827,7 +3106,11 @@ export default function App() {
                   <div style={{display:"flex",gap:6}}>
                     {(personale.dipendenti||[]).length>0&&(
                       <button onClick={()=>stampaOrari((personale.dipendenti||[]).map((_,i)=>i), personale, year, month, MONTHS)}
-                        style={{background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"7px 12px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🖨️ Stampa tutti</button>
+                        style={{background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border)",borderRadius:8,padding:"7px 10px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🖨️ Stampa</button>
+                    )}
+                    {(personale.dipendenti||[]).length>0&&(
+                      <button onClick={()=>pdfOrari((personale.dipendenti||[]).map((_,i)=>i), personale, year, month, MONTHS)}
+                        style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 10px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>📤 PDF</button>
                     )}
                     <button onClick={addDipendente} style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:8,padding:"7px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>+ Dipendente</button>
                   </div>
@@ -2878,6 +3161,8 @@ export default function App() {
                     </div>
                     <button onClick={()=>stampaOrari([selDip], personale, year, month, MONTHS)}
                       style={{marginLeft:"auto",background:"var(--cp-bg2)",color:"var(--cp-text2)",border:"1px solid var(--cp-border)",borderRadius:6,padding:"5px 10px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🖨️ Stampa</button>
+                    <button onClick={()=>pdfOrari([selDip], personale, year, month, MONTHS)}
+                      style={{background:"var(--cp-bg2)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:6,padding:"5px 10px",fontSize:12.5,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>📤 PDF</button>
                     <button onClick={()=>setConfirmDelDip(selDip)}
                       style={{background:"#1a0a0a",color:"#f87171",border:"none",borderRadius:6,padding:"5px 10px",fontSize:12.5,cursor:"pointer",fontFamily:"inherit"}}>✕ Rimuovi</button>
                   </div>
@@ -2989,6 +3274,7 @@ export default function App() {
                       <RRow label="Paga ordinaria" val={eur(mens.paga)} color="#4ade80"/>
                     </>) : (<>
                       <RRow label={`Turni raggiunti`} val={`${mens.turni} / ${mens.turniTot}`} color="#4ade80"/>
+                      {mens.ore>0&&<RRow label="Ore lavorate (solo informative)" val={fmtOre(mens.ore)} color="var(--cp-text2)"/>}
                       <div style={{background:"var(--cp-bg4)",borderRadius:8,padding:"6px 10px",margin:"6px 0"}}>
                         <div style={{fontSize:11.5,color:"var(--cp-text3)",marginBottom:4}}>PROGRESSO TURNI</div>
                         <div style={{background:"var(--cp-border)",borderRadius:4,height:8,overflow:"hidden"}}>
@@ -3041,7 +3327,7 @@ export default function App() {
                               </select>
                             )}
                           </div>
-                          {isRisto ? (
+                          {isRisto && (
                             <Row>
                               <label style={{flex:1,display:"flex",alignItems:"center",gap:8,cursor:"pointer",
                                 background:p.turno_pranzo?"#052e16":"var(--cp-bg3)",borderRadius:8,padding:"10px 12px",
@@ -3060,7 +3346,8 @@ export default function App() {
                                 <span style={{fontSize:13,fontWeight:700,color:p.turno_cena?"#4ade80":"var(--cp-text3)"}}>🌙 Turno Cena</span>
                               </label>
                             </Row>
-                          ) : (p.tipo==="lavoro"||!p.tipo)&&(<>
+                          )}
+                          {(isRisto||p.tipo==="lavoro"||!p.tipo)&&(<>
                             <Row>
                               <div style={{flex:1,minWidth:70}}><Lbl c={isSpezzato(p)?"Entrata 1":"Entrata"}/><Inp val={p.entrata} set={v=>updPresenza(selDip,d,"entrata",v)} type="text" ph="es. 8" isTime={true}/></div>
                               <div style={{flex:1,minWidth:70}}><Lbl c={isSpezzato(p)?"Uscita 1":"Uscita"}/><Inp val={p.uscita} set={v=>updPresenza(selDip,d,"uscita",v)} type="text" ph="es. 13" isTime={true}/></div>
@@ -3518,6 +3805,15 @@ export default function App() {
                 localStorage.setItem("cassapro_last_backup", new Date().toISOString());
               }} style={{width:"100%",background:"var(--cp-bg3)",color:"#4ade80",border:"1px solid #166534",borderRadius:10,padding:13,fontSize:13,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
                 💾 Backup completo (JSON)
+              </button>
+
+              <button onClick={()=>pdfRiepilogoMese(all, year, month)}
+                style={{width:"100%",background:"var(--cp-bg3)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:10,padding:13,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
+                📄 Riepilogo PDF — {MONTHS[month]} {year}
+              </button>
+              <button onClick={()=>pdfRiepilogoAnno(all, year)}
+                style={{width:"100%",background:"var(--cp-bg3)",color:"#60a5fa",border:"1px solid #1e3a5f",borderRadius:10,padding:13,fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginTop:8}}>
+                📄 Riepilogo PDF — Anno {year}
               </button>
 
               <button onClick={()=> exportExcel({
